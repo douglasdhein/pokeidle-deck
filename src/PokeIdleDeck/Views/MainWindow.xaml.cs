@@ -1,0 +1,257 @@
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using PokeIdleDeck.Models;
+using PokeIdleDeck.Services;
+using PokeIdleDeck.ViewModels;
+
+namespace PokeIdleDeck.Views;
+
+public partial class MainWindow : Window
+{
+    private readonly SettingsStore _store;
+    private readonly PerformanceSampler _sampler = new();
+    private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
+    private readonly DispatcherTimer _monitor = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _audioTimer = new() { Interval = TimeSpan.FromMilliseconds(75) };
+    private readonly FullscreenController _fullscreen;
+    private readonly bool _recovered;
+    private bool _sampling, _mixing, _closing, _canClose, _portrait, _changed;
+    private Task _saving = Task.CompletedTask;
+    internal DeckViewModel Deck { get; }
+    internal AccountPane[] Panes { get; }
+
+    public MainWindow(SettingsStore store)
+    {
+        _store = store;
+        Deck = new DeckViewModel(store.Load(out _recovered));
+        InitializeComponent();
+        _fullscreen = new FullscreenController(this);
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        DataContext = Deck;
+        Panes = Deck.Accounts.Select(account => new AccountPane(account, store)).ToArray();
+        foreach (var pane in Panes)
+        {
+            pane.Visibility = Visibility.Hidden;
+            Board.Children.Add(pane);
+            pane.FocusRequested += account => { Deck.Select(account); FocusMode.IsChecked = true; ArrangeBoard(); };
+            pane.EditRequested += account => ShowSettings(SettingsPage.Accounts, account);
+            pane.Closed += ArrangeBoard;
+            pane.Session.AudioChanged += () => _audioTimer.Start();
+        }
+        _saveTimer.Tick += async (_, _) =>
+        {
+            if (!_saving.IsCompleted) return;
+            _saveTimer.Stop();
+            await (_saving = SaveSettingsAsync());
+        };
+        _monitor.Tick += (_, _) => Sample();
+        _audioTimer.Tick += (_, _) => { _audioTimer.Stop(); MixAudio(); };
+        (Deck.Layout switch
+        {
+            LayoutMode.Columns => ColumnMode,
+            LayoutMode.Focus => FocusMode,
+            _ => GridMode
+        }).IsChecked = true;
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        if (_recovered) Warn("Settings could not be read. Profiles remain on disk. Changes will save new preferences.");
+        var opening = new List<Task>();
+        foreach (var pane in Panes)
+        {
+            if (Deck.Settings.ShouldOpen(pane.Account.Options)) opening.Add(pane.Session.OpenAsync());
+            else pane.Account.Options.WasOpen = false;
+        }
+        ArrangeBoard();
+        foreach (var account in Deck.Accounts) account.Options.PropertyChanged += QueueSave;
+        Deck.Settings.PropertyChanged += QueueSave;
+        _monitor.Start();
+        Sample();
+        await Task.WhenAll(opening);
+    }
+
+    private async void Sample()
+    {
+        if (_sampling || _closing) return;
+        _sampling = true;
+        try
+        {
+            MixAudio();
+            if (!Deck.Settings.ShowMonitor) return;
+            var ids = Panes.SelectMany(p => p.Session.ProcessIds()).Distinct().ToArray();
+            var sample = await Task.Run(() => _sampler.Sample(ids));
+            if (!_closing) Performance.Update(sample, Deck.OpenAccounts.Count());
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            Warn("Some performance counters are unavailable.");
+        }
+        finally { _sampling = false; }
+    }
+
+    private async void MixAudio()
+    {
+        if (_mixing || _closing || !Panes.Any(p => p.Session.Playing)) return;
+        _mixing = true;
+        try
+        {
+            var levels = Panes.SelectMany(p => p.Session.ProcessIds().Select(pid => (pid, p.Session)))
+                .GroupBy(item => item.pid)
+                .Where(g => g.Count() == 1 && g.First().Session.Playing)
+                .ToDictionary(g => g.Key, g => g.First().Session.Account.Options.Volume);
+            if (levels.Count == 0) return;
+            if (!await Task.Run(() => AudioMixer.Apply(levels)))
+                Warn("Windows could not apply every audio level. Account mute is still available.");
+        }
+        finally { _mixing = false; }
+    }
+
+    private void QueueSave(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_closing) return;
+        _changed = true;
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        try { await _store.SaveAsync(Deck.Settings); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Warn("Preferences could not be saved. Check access to the local app data folder.");
+        }
+    }
+
+    private void Warn(string message)
+    {
+        Warning.Text = message;
+        Warning.Visibility = Visibility.Visible;
+    }
+
+    private async void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_canClose) return;
+        e.Cancel = true;
+        if (_closing) return;
+        _closing = true;
+        IsEnabled = false;
+        _monitor.Stop();
+        _audioTimer.Stop();
+        _saveTimer.Stop();
+        foreach (var pane in Panes) pane.Session.Dispose();
+        await _saving;
+        if (!_recovered || _changed) await SaveSettingsAsync();
+        _canClose = true;
+        await Dispatcher.InvokeAsync(Close);
+    }
+
+    private void BoardSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool portrait = Board.ActualHeight > Board.ActualWidth;
+        if (_portrait == portrait) return;
+        _portrait = portrait;
+        ArrangeBoard();
+    }
+
+    internal void ArrangeBoard()
+    {
+        Deck.EnsureSelection();
+        var visible = Panes.Where(p => p.Account.IsOpen && (Deck.Layout != LayoutMode.Focus || p.Account.IsSelected)).ToArray();
+        EmptyDeck.Visibility = visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var (rows, columns, cells) = DeckViewModel.Arrange(Deck.Layout, visible.Length, _portrait);
+        Board.ColumnDefinitions.Clear();
+        Board.RowDefinitions.Clear();
+        for (int i = 0; i < columns; i++) Board.ColumnDefinitions.Add(new ColumnDefinition());
+        for (int i = 0; i < rows; i++) Board.RowDefinitions.Add(new RowDefinition());
+        foreach (var pane in Panes)
+        {
+            int index = Array.IndexOf(visible, pane);
+            if (index < 0)
+            {
+                // A new WebView2 needs WPF's measure/arrange pass to create its native
+                // child window, even when starting in Focus or clearing a closed slot.
+                pane.Visibility = Visibility.Hidden;
+                continue;
+            }
+            Grid.SetRow(pane, cells[index].Row);
+            Grid.SetColumn(pane, cells[index].Column);
+            Grid.SetColumnSpan(pane, cells[index].Span);
+            pane.Visibility = Visibility.Visible;
+        }
+    }
+
+    internal async Task ChooseAsync(AccountViewModel account)
+    {
+        var opening = Panes[account.Slot - 1].Session.OpenAsync();
+        Deck.Select(account);
+        ArrangeBoard();
+        await opening;
+    }
+
+    private async void ChooseAccount(object sender, RoutedEventArgs e) =>
+        await ChooseAsync((AccountViewModel)((Button)sender).DataContext);
+    private async void OpenFirst(object sender, RoutedEventArgs e) => await ChooseAsync(Deck.Accounts[0]);
+
+    private void LayoutChanged(object sender, RoutedEventArgs e)
+    {
+        Deck.Layout = Enum.Parse<LayoutMode>((string)((RadioButton)sender).Tag);
+        ArrangeBoard();
+    }
+
+    private void ShowSettings(SettingsPage page, AccountViewModel? account = null)
+    {
+        var window = new SettingsWindow(Deck, page, account, async target =>
+        {
+            var task = Panes[target.Slot - 1].Session.ClearAsync();
+            ArrangeBoard();
+            await task;
+        }) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void Settings(object sender, RoutedEventArgs e) => ShowSettings(SettingsPage.General);
+    private void Hunt(object sender, RoutedEventArgs e) => ShowSettings(SettingsPage.Hunt);
+    private void MuteAll(object sender, RoutedEventArgs e) => Deck.Settings.MuteAll = !Deck.Settings.MuteAll;
+    private void Quit(object sender, RoutedEventArgs e) => Close();
+    private void Minimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void Maximize(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        Frame.Padding = new Thickness(maximized ? SystemParameters.WindowNonClientFrameThickness.Left : 0);
+        MaxButton.Content = maximized ? "\uE923" : "\uE922";
+        MaxButton.ToolTip = maximized ? "Restore" : "Maximize";
+    }
+
+    private void DragTitle(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) Maximize(sender, e);
+        else if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+    }
+
+    private void OnShortcut(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F11 || (_fullscreen.Active && e.Key == Key.Escape))
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) Dispatcher.InvokeAsync(() => Fullscreen(this, e));
+        }
+    }
+
+    private void Fullscreen(object sender, RoutedEventArgs e)
+    {
+        _fullscreen.Toggle();
+        Toolbar.Visibility = _fullscreen.Active ? Visibility.Collapsed : Visibility.Visible;
+        ExitFull.Visibility = _fullscreen.Active ? Visibility.Visible : Visibility.Collapsed;
+    }
+}

@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+*.dmp
+*.trx
+TestResults/
+artifacts/
+.scratch/
+*.WebView2/
+**/Profiles/
+**/settings.json
+*.pfx
+.env*

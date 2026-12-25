@@ -1,0 +1,152 @@
+<UserControl x:Class="PokeIdleDeck.Views.PerformanceBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource TextBrush}"
+             Background="{DynamicResource PanelBrush}" UseLayoutRounding="True">
+    <UserControl.Resources>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Number" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock" BasedOn="{StaticResource Number}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0"/>
+        </Style>
+        <Style x:Key="Guide" TargetType="Path">
+            <Setter Property="Data" Value="M0,0 H100 M0,50 H100 M0,100 H100"/>
+            <Setter Property="Stretch" Value="Fill"/>
+            <Setter Property="Stroke" Value="{DynamicResource LineBrush}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+        </Style>
+        <Style x:Key="Trace" TargetType="Path">
+            <Setter Property="StrokeThickness" Value="1.75"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border x:Name="Details" Visibility="Collapsed" Height="150" Padding="18,12"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="198"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,22,0">
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock Text="CPU" Style="{StaticResource Heading}"/>
+                        <TextBlock Style="{StaticResource Number}" HorizontalAlignment="Right">
+                            <Run Text="Deck " Foreground="{DynamicResource AccentBrush}"/><Run x:Name="DeckCpu" Text="—"/>
+                            <Run Text="   System " Foreground="{DynamicResource BlueBrush}"/><Run x:Name="SystemCpu" Text="—"/>
+                        </TextBlock>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,5,0,0">
+                        <TextBlock Text="60 s ago" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="Now" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <Grid Margin="0,8,0,0">
+                        <TextBlock Text="100%" Style="{StaticResource Caption}" VerticalAlignment="Top"/>
+                        <TextBlock Text="0%" Style="{StaticResource Caption}" VerticalAlignment="Bottom"/>
+                        <Grid Margin="40,7,0,7">
+                            <Path Style="{StaticResource Guide}"/>
+                            <Canvas x:Name="CpuChart" SizeChanged="ChartSizeChanged">
+                                <Path x:Name="SystemCpuLine" Style="{StaticResource Trace}" Stroke="{DynamicResource BlueBrush}"/>
+                                <Path x:Name="DeckCpuLine" Style="{StaticResource Trace}" Stroke="{DynamicResource AccentBrush}"/>
+                            </Canvas>
+                        </Grid>
+                    </Grid>
+                </DockPanel>
+                <DockPanel Grid.Column="1" Margin="0,0,22,0">
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock Text="RAM" Style="{StaticResource Heading}"/>
+                        <TextBlock Style="{StaticResource Number}" HorizontalAlignment="Right">
+                            <Run Text="Deck " Foreground="{DynamicResource AccentBrush}"/><Run x:Name="DeckRam" Text="—"/>
+                            <Run Text="   System " Foreground="{DynamicResource BlueBrush}"/><Run x:Name="SystemRam" Text="—"/>
+                        </TextBlock>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,5,0,0">
+                        <TextBlock Text="60 s ago" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="Now" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <Grid Margin="0,0,8,0">
+                            <TextBlock x:Name="RamScale" Style="{StaticResource Caption}" VerticalAlignment="Top"/>
+                            <TextBlock Text="0" Style="{StaticResource Caption}" VerticalAlignment="Bottom"/>
+                        </Grid>
+                        <Grid Margin="0,7,0,7">
+                            <Path Style="{StaticResource Guide}"/>
+                            <Canvas x:Name="RamChart" SizeChanged="ChartSizeChanged">
+                                <Path x:Name="SystemRamLine" Style="{StaticResource Trace}" Stroke="{DynamicResource BlueBrush}"/>
+                                <Path x:Name="DeckRamLine" Style="{StaticResource Trace}" Stroke="{DynamicResource AccentBrush}"/>
+                            </Canvas>
+                        </Grid>
+                    </DockPanel>
+                </DockPanel>
+                <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource LineBrush}" Padding="18,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Physical memory" Style="{StaticResource Heading}"/>
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock Text="Available" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="Available" Style="{StaticResource Number}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock Text="In use" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="Used" Style="{StaticResource Number}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock Text="Total" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="Total" Style="{StaticResource Number}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock Text="Deck RAM is an estimate." Margin="0,10,0,0" Style="{StaticResource Caption}"
+                                   ToolTip="Summed working sets may count shared memory more than once."/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+        <Border Height="34" Padding="6,0,16,0" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <Button x:Name="Toggle" Click="ToggleDetails" Height="29" ToolTip="Show performance details"
+                        AutomationProperties.Name="Show performance details">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M0,8 H4 L7,1 L10,14 L13,8 H17" StrokeThickness="1.6" StrokeLineJoin="Round"
+                              Stroke="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Performance" FontSize="12" FontWeight="SemiBold" Margin="8,0"/>
+                        <Path Data="M0,4 L4,0 L8,4" Stroke="{DynamicResource SubtleBrush}" StrokeThickness="1.5"
+                              RenderTransformOrigin="0.5,0.5" VerticalAlignment="Center">
+                            <Path.RenderTransform>
+                                <RotateTransform x:Name="Chevron"/>
+                            </Path.RenderTransform>
+                        </Path>
+                    </StackPanel>
+                </Button>
+                <Border Background="{DynamicResource LineBrush}" Width="1" Margin="8,8,16,8"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <TextBlock Text="Active" Style="{StaticResource Caption}"/>
+                    <TextBlock x:Name="Accounts" Text="—" Style="{StaticResource Number}" ToolTip="Open accounts"/>
+                    <TextBlock Text="Processes" Style="{StaticResource Caption}" Margin="20,0,0,0"/>
+                    <TextBlock x:Name="Processes" Text="—" Style="{StaticResource Number}" ToolTip="Deck and associated WebView2 processes"/>
+                    <TextBlock Text="Uptime" Style="{StaticResource Caption}" Margin="20,0,0,0"/>
+                    <TextBlock x:Name="Uptime" Text="—" Style="{StaticResource Number}" MinWidth="48"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Deck CPU" Style="{StaticResource Caption}"/>
+                    <TextBlock x:Name="CpuSummary" Text="—" Style="{StaticResource Number}" MinWidth="42"/>
+                    <Canvas x:Name="Sparkline" Width="58" Height="15" Margin="4,0,20,0" VerticalAlignment="Center"
+                            ToolTip="Deck CPU over the last 60 seconds, 0–100%">
+                        <Line X1="0" X2="58" Y1="15" Y2="15" Stroke="{DynamicResource LineBrush}"/>
+                        <Path x:Name="SparklinePath" Style="{StaticResource Trace}" Stroke="{DynamicResource AccentBrush}"/>
+                    </Canvas>
+                    <TextBlock Text="RAM" Style="{StaticResource Caption}"/>
+                    <TextBlock x:Name="RamSummary" Text="—" Style="{StaticResource Number}" ToolTip="Estimated deck memory including WebView2"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
