@@ -6,9 +6,11 @@
     <SolidColorBrush x:Key="LineBrush" Color="#2B3445"/>
     <SolidColorBrush x:Key="TextBrush" Color="#F1F4FA"/>
     <SolidColorBrush x:Key="SubtleBrush" Color="#99A7BD"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="#5CE1C2"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#DF807D"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#271315"/>
     <SolidColorBrush x:Key="BlueBrush" Color="#85AEFF"/>
-    <SolidColorBrush x:Key="SelectedBrush" Color="#193433"/>
+    <SolidColorBrush x:Key="SelectedBrush" Color="#382429"/>
+    <SolidColorBrush x:Key="SelectedBorderBrush" Color="#925356"/>
     <SolidColorBrush x:Key="WarningBrush" Color="#FFC37F"/>
     <SolidColorBrush x:Key="DangerBrush" Color="#FF948D"/>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -16,10 +18,41 @@
     <DrawingImage x:Key="Mark">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="#368F87" Geometry="M0 19 L14 26 L28 19 V23 L14 30 L0 23Z"/>
-                <GeometryDrawing Brush="#52C4AF" Geometry="M0 13 L14 20 L28 13 V17 L14 24 L0 17Z"/>
-                <GeometryDrawing Brush="#73F6D7" Geometry="M0 9 L14 2 L28 9 L14 16Z"/>
-                <GeometryDrawing Brush="#163532" Geometry="M9 9 L14 6.5 L19 9 L14 11.5Z"/>
+                <!-- A dark rim and center band keep the two halves legible at taskbar sizes. -->
+                <GeometryDrawing Brush="#10131B">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M3.15 29 A29 29 0 0 1 60.85 29 Z">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0.25,0" EndPoint="0.65,1">
+                            <GradientStop Color="#EF9591" Offset="0"/>
+                            <GradientStop Color="#DA6967" Offset="0.6"/>
+                            <GradientStop Color="#BD5053" Offset="1"/>
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#F2F3F6" Geometry="M3.15 35 H60.85 A29 29 0 0 1 3.15 35 Z"/>
+                <GeometryDrawing Brush="#CAD0DA" Geometry="M8 48 Q38 70 55 35 H60.85 A29 29 0 0 1 8 48 Z"/>
+                <GeometryDrawing Brush="#10131B">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="32,32" RadiusX="12" RadiusY="12"/>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#F8F9FB">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="32,32" RadiusX="7" RadiusY="7"/>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FFFFFF">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#CBD0D9" Thickness="1"/>
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="32,32" RadiusX="4.5" RadiusY="4.5"/>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>
@@ -89,7 +122,7 @@
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
-        <Setter Property="Foreground" Value="#09221D"/>
+        <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
         <Setter Property="Padding" Value="18,9"/>
     </Style>
     <Style x:Key="Rule" TargetType="Border">
@@ -137,7 +170,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Switch" Property="Background" Value="{StaticResource AccentBrush}"/>
                             <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-                            <Setter TargetName="Knob" Property="Fill" Value="#12201E"/>
+                            <Setter TargetName="Knob" Property="Fill" Value="{StaticResource OnAccentBrush}"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>

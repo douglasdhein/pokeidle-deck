@@ -16,7 +16,7 @@
                     MouseLeftButtonDown="DragTitle" Height="54" Padding="14,0,6,0">
                 <DockPanel LastChildFill="False">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
-                        <Image Source="{StaticResource Mark}" Height="25" Margin="0,0,10,0"/>
+                        <Image Source="{StaticResource Mark}" Height="28" Margin="0,0,9,0"/>
                         <TextBlock FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center">pokeidle<Run
                             Foreground="{StaticResource AccentBrush}">-deck</Run></TextBlock>
                     </StackPanel>
@@ -100,7 +100,7 @@
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                 <Setter Property="Background" Value="{StaticResource SelectedBrush}"/>
-                                                <Setter Property="BorderBrush" Value="#357365"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource SelectedBorderBrush}"/>
                                                 <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -109,9 +109,13 @@
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Left" Text="{Binding Slot, StringFormat={}{0:D2}}" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/>
                                     <Grid DockPanel.Dock="Right" Width="16">
-                                        <Ellipse Width="7" Height="7" Visibility="{Binding IsOpen, Converter={StaticResource Visible}}">
-                                            <Ellipse.Style>
-                                                <Style TargetType="Ellipse">
+                                        <Path HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Visibility="{Binding IsOpen, Converter={StaticResource Visible}}">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data">
+                                                        <Setter.Value><EllipseGeometry Center="4,4" RadiusX="4" RadiusY="4"/></Setter.Value>
+                                                    </Setter>
                                                     <Setter Property="Fill" Value="{StaticResource WarningBrush}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding State}" Value="{x:Static vm:AccountState.Ready}">
@@ -119,11 +123,12 @@
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding State}" Value="{x:Static vm:AccountState.Failed}">
                                                             <Setter Property="Fill" Value="{StaticResource DangerBrush}"/>
+                                                            <Setter Property="Data" Value="F0 M7 0 L14 13 H0 Z M6 4 H8 V8 H6 Z M6 9 H8 V11 H6 Z"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
-                                            </Ellipse.Style>
-                                        </Ellipse>
+                                            </Path.Style>
+                                        </Path>
                                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE710;" HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">

@@ -12,7 +12,7 @@ A Windows x64 workspace for up to four independent [PokeIdle](https://pokeidle.i
 
 ## Workspace
 
-- Select a numbered slot to open it. A plus means closed. Amber indicates startup or loading, mint indicates a completed page load, and red indicates failure. Hover over the selector for its status. Select another open slot in Focus to switch instantly.
+- Select a numbered slot to open it. A plus means closed. An amber dot indicates loading, a muted red dot indicates a completed page load, and a warning triangle indicates failure. Hover over the selector for its status. Select another open slot in Focus to switch instantly.
 - **Grid** fills the available space, up to 2×2. Two panes stack in portrait orientation. **Columns** puts all open accounts side by side. **Focus** shows one while the others remain open. The browser controls stay attached when switching modes. Hidden pages remain subject to normal Chromium background throttling.
 - **F11** or the diagonal arrows toggle full screen. Use Escape or the exit icon to leave. Double-click the title bar to maximize or restore.
 - The pane toolbar offers account settings, mute, volume, zoom, reload, focus and close. At narrow widths use **Settings → Accounts** for controls that no longer fit. Click the zoom percentage to follow the default again. The global mute preserves individual mute and volume settings.

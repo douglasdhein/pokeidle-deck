@@ -15,7 +15,7 @@
                 <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                        <Setter Property="BorderBrush" Value="#376A64"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource SelectedBorderBrush}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
