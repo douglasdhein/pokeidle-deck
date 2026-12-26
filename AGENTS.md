@@ -4,7 +4,7 @@
 
 - Keep this a user-controlled Windows x64 desktop host for the public [PokeIdle app](https://pokeidle.io/app). Follow the [current rules](https://pokeidle.io/terms). Retain the hard maximum of four fixed slots and one running deck per local settings folder.
 - Keep code, identifiers, UI, documentation, tests, files and Conventional Commits in English. Communicate with the owner in Portuguese.
-- Never sign in with real accounts during testing. Never request secrets. Do not read passwords, cookies, tokens, session storage, page contents or authentication traffic. Never add automation, network modification, anti-bot workarounds, analytics, proxies, a backend or custom sign-in.
+- Never sign in with real accounts during testing. Never request secrets. Do not read passwords, cookies, tokens, session storage, page contents or authentication traffic. The owner-approved exception covers only local read-only hunt information in the focused slot while the live advisor is open. This includes the active Pokémon, its battle stats and moves, levels, applicable bonuses, catalogue and combat rules already in game memory, plus the visible map list and Hunt Analyser. See SECURITY.md. Keep the results in memory. Never inspect login, chat, unrelated state or traffic, drive the game, or transmit any data. Never add automation, network modification, anti-bot workarounds, analytics, proxies, a backend or custom sign-in.
 - Require explicit owner approval for distribution, publishing, major architecture changes or security trade-offs. Do not commit settings, profiles, screenshots of accounts, build output or machine-specific paths.
 
 ## Engineering conventions

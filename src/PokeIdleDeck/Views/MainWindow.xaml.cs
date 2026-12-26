@@ -18,6 +18,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _monitor = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _audioTimer = new() { Interval = TimeSpan.FromMilliseconds(75) };
     private readonly FullscreenController _fullscreen;
+    private HuntAdvisorViewModel? _advisor;
+    private HuntWindow? _huntWindow;
+    private AccountViewModel? _activeAccount;
     private readonly bool _recovered;
     private bool _sampling, _mixing, _closing, _canClose, _portrait, _changed;
     private Task _saving = Task.CompletedTask;
@@ -38,9 +41,12 @@ public partial class MainWindow : Window
         {
             pane.Visibility = Visibility.Hidden;
             Board.Children.Add(pane);
-            pane.FocusRequested += account => { Deck.Select(account); FocusMode.IsChecked = true; ArrangeBoard(); };
+            pane.AddHandler(GotFocusEvent, new RoutedEventHandler(PaneFocused), handledEventsToo: true);
+            pane.AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(PaneFocused), handledEventsToo: true);
+            pane.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(PaneFocused), handledEventsToo: true);
+            pane.FocusRequested += _ => { if (SelectPane(pane)) FocusMode.IsChecked = true; };
             pane.EditRequested += account => ShowSettings(SettingsPage.Accounts, account);
-            pane.Closed += ArrangeBoard;
+            pane.Closed += () => ArrangeBoard();
             pane.Session.AudioChanged += () => _audioTimer.Start();
         }
         _saveTimer.Tick += async (_, _) =>
@@ -146,6 +152,7 @@ public partial class MainWindow : Window
         _monitor.Stop();
         _audioTimer.Stop();
         _saveTimer.Stop();
+        StopHuntUpdates();
         foreach (var pane in Panes) pane.Session.Dispose();
         await _saving;
         if (!_recovered || _changed) await SaveSettingsAsync();
@@ -161,7 +168,7 @@ public partial class MainWindow : Window
         ArrangeBoard();
     }
 
-    internal void ArrangeBoard()
+    internal void ArrangeBoard(bool followSelection = false)
     {
         Deck.EnsureSelection();
         var visible = Panes.Where(p => p.Account.IsOpen && (Deck.Layout != LayoutMode.Focus || p.Account.IsSelected)).ToArray();
@@ -186,13 +193,37 @@ public partial class MainWindow : Window
             Grid.SetColumnSpan(pane, cells[index].Span);
             pane.Visibility = Visibility.Visible;
         }
+        SyncHuntFocus(followSelection);
+    }
+
+    private void PaneFocused(object sender, RoutedEventArgs e) => SelectPane((AccountPane)sender);
+
+    private bool SelectPane(AccountPane pane)
+    {
+        if (_closing || !pane.IsVisible || !pane.Account.IsOpen) return false;
+        Deck.Select(pane.Account);
+        SyncHuntFocus(requested: true);
+        return true;
+    }
+
+    private void SyncHuntFocus(bool requested)
+    {
+        if (_closing) return;
+        var active = Deck.OpenAccounts.FirstOrDefault(a => a.IsSelected);
+        bool changed = _activeAccount != active;
+        _activeAccount = active;
+        // Rearranging the same panes must preserve a manual choice in the advisor.
+        if (_huntWindow == null || (!changed && !requested)) return;
+        _huntWindow.Follow(active);
+        if (changed) HuntFocusChanged();
     }
 
     internal async Task ChooseAsync(AccountViewModel account)
     {
+        if (_closing || account.State == AccountState.Clearing) return;
         var opening = Panes[account.Slot - 1].Session.OpenAsync();
         Deck.Select(account);
-        ArrangeBoard();
+        ArrangeBoard(followSelection: true);
         await opening;
     }
 
@@ -203,7 +234,7 @@ public partial class MainWindow : Window
     private void LayoutChanged(object sender, RoutedEventArgs e)
     {
         Deck.Layout = Enum.Parse<LayoutMode>((string)((RadioButton)sender).Tag);
-        ArrangeBoard();
+        ArrangeBoard(followSelection: Deck.Layout == LayoutMode.Focus);
     }
 
     private void ShowSettings(SettingsPage page, AccountViewModel? account = null)
@@ -218,7 +249,32 @@ public partial class MainWindow : Window
     }
 
     private void Settings(object sender, RoutedEventArgs e) => ShowSettings(SettingsPage.General);
-    private void Hunt(object sender, RoutedEventArgs e) => ShowSettings(SettingsPage.Hunt);
+    private void Hunt(object sender, RoutedEventArgs e)
+    {
+        if (_closing) return;
+        var account = _activeAccount ?? Deck.Accounts[Deck.Settings.LastActive - 1];
+        if (_huntWindow != null)
+        {
+            _huntWindow.Follow(account, activateLive: true);
+            if (_huntWindow.WindowState == WindowState.Minimized) _huntWindow.WindowState = WindowState.Normal;
+            _huntWindow.Activate();
+            HuntFocusChanged();
+            return;
+        }
+        _advisor ??= new(Deck, _store.Hunts);
+        _advisor.Selected = account;
+        if (account.IsOpen) _advisor.Slot.Live = true;
+        _huntWindow = new HuntWindow(_advisor) { Owner = this };
+        _huntWindow.Follow(account);
+        _huntWindow.Closed += (_, _) =>
+        {
+            StopHuntUpdates();
+            _huntWindow = null;
+        };
+        _huntWindow.Show();
+        StartHuntUpdates();
+    }
+
     private void MuteAll(object sender, RoutedEventArgs e) => Deck.Settings.MuteAll = !Deck.Settings.MuteAll;
     private void Quit(object sender, RoutedEventArgs e) => Close();
     private void Minimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

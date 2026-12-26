@@ -12,6 +12,8 @@ artifacts/
 .scratch/
 *.WebView2/
 **/Profiles/
+**/Hunts/Slot-*.json
+**/Hunts/*.tmp
 **/settings.json
 *.pfx
 .env*

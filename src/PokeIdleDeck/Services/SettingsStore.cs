@@ -7,6 +7,7 @@ namespace PokeIdleDeck.Services;
 public sealed class SettingsStore(string directory)
 {
     private readonly string _file = Path.Combine(directory, "settings.json");
+    internal HuntStore Hunts { get; } = new(directory);
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
 
     public static string DefaultDirectory => Path.Combine(

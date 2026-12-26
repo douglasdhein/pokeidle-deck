@@ -21,11 +21,11 @@
                             Foreground="{StaticResource AccentBrush}">-deck</Run></TextBlock>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Click="Hunt" Padding="10,4" Height="29" BorderBrush="{StaticResource LineBrush}"
-                                ToolTip="Extension review and preferences">
+                        <Button x:Name="HuntButton" Click="Hunt" Padding="10,4" Height="29" BorderBrush="{StaticResource LineBrush}"
+                                AutomationProperties.Name="Hunt advisor" ToolTip="Find the best hunts for the active Pokémon in this slot">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock FontWeight="SemiBold" Text="/hunt"/>
-                                <TextBlock Foreground="{StaticResource SubtleBrush}" Text="Off" Margin="8,0,0,0"/>
+                                <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE9D2;" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
+                                <TextBlock FontWeight="SemiBold" Text="Hunts" Margin="7,0,0,0"/>
                             </StackPanel>
                         </Button>
                         <Border Style="{StaticResource Rule}"/>

@@ -95,6 +95,8 @@ public sealed class DesktopSmokeTests
             Assert.Equal(StartupMode.Restore, window.Deck.Settings.Startup);
             dialog.Close();
 
+            CheckHuntAdvisor(window, store);
+            var preview = await CheckVisibleHuntsAsync(temp);
             await Task.WhenAll(window.Deck.Accounts.Select(window.ChooseAsync));
             await WaitUntil(() => window.Deck.Accounts.All(a => a.State is AccountState.Ready or AccountState.Failed));
             var controls = new List<WebView2>();
@@ -124,6 +126,7 @@ public sealed class DesktopSmokeTests
                 Assert.False(pids.Overlaps(ids));
                 pids.UnionWith(ids);
             }
+            CheckFollowFocus(window, controls, preview);
             var sampler = new PerformanceSampler();
             var sample = await Task.Run(() => sampler.Sample(pids));
             Assert.True(sample.ProcessCount >= 5);
@@ -207,6 +210,254 @@ public sealed class DesktopSmokeTests
                 catch (UnauthorizedAccessException) when (i < 39) { await Task.Delay(250); }
             }
         }
+    }
+
+    private static async Task<IReadOnlyList<VisibleHunt>> CheckVisibleHuntsAsync(DirectoryInfo temp)
+    {
+        // This independent WebView2 loads only a synthetic, non-interactive map.
+        using var browser = new WebView2
+        {
+            CreationProperties = new CoreWebView2CreationProperties
+            {
+                UserDataFolder = Path.Combine(temp.FullName, "SyntheticMap")
+            }
+        };
+        var host = new Window { Content = browser, ShowInTaskbar = false, ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -5000, Top = 0, Width = 900, Height = 700 };
+        try
+        {
+            host.Show();
+            await browser.EnsureCoreWebView2Async();
+            var core = browser.CoreWebView2;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = false;
+            async Task<IReadOnlyList<VisibleHunt>> ReadFixture(string html)
+            {
+                var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                void Completed(object? sender, Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs e)
+                    => ready.TrySetResult();
+                core.NavigationCompleted += Completed;
+                try
+                {
+                    core.NavigateToString("<!doctype html><meta charset='utf-8'>" + html);
+                    await ready.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                    Assert.Empty(VisibleHunts.Parse(await core.ExecuteScriptAsync(VisibleHunts.Script)));
+                    return VisibleHunts.Parse(await core.ExecuteScriptAsync(VisibleHunts.PanelReader));
+                }
+                finally { core.NavigationCompleted -= Completed; }
+            }
+
+            await ReadFixture(GameHuntFixture.Html);
+            await GameHuntFixture.CheckAsync(core);
+
+            const string panel = """
+                <section><header>Hunt Analyser</header>
+                  <div><strong>Bellsprout</strong><small> Nv 1</small><span> GRASS </span></div>
+                  <div><span>XP treinador / hora</span><b>15.999</b></div>
+                  <div><span>XP pokemon / hora</span><b>13.583</b></div>
+                  <div><span>Ouro / hora</span><b>41.162</b></div>
+                </section>
+                """;
+            Assert.Empty(await ReadFixture("<div class='map-modal' hidden>" + panel + "</div>"));
+            Assert.Empty(await ReadFixture("<div class='chat'><div class='map-modal'>" + panel + "</div></div>"));
+            Assert.Empty(await ReadFixture("<article>" + panel + "</article>"));
+            var mapOnly = await ReadFixture("<div id='worldMap'><button class='active'>Kanto</button>" + panel + "</div>");
+            Assert.Equal(new VisibleHunt("Bellsprout", "Kanto", 1, 13583, 41162), Assert.Single(mapOnly));
+            var listOnly = await ReadFixture("""
+                <div class="modal-body"><input placeholder="buscar área...">
+                  <button class="active"><span>Sinnoh</span> Nv 1.000</button>
+                  <section><header><span>Pokémon</span><span>Nível</span><span>Tipo</span></header>
+                    <div><strong>Wormadam Trash</strong><span>Nv 2.000</span><span>BUG</span></div>
+                  </section>
+                </div>
+                """);
+            Assert.Equal(new VisibleHunt("Wormadam Trash", "Sinnoh", 2000, null, null), Assert.Single(listOnly));
+            var rows = await ReadFixture("""
+                <div role="dialog">
+                    <h1>MAPA</h1>
+                    <nav><span>TIPO</span> todos os tipos <span>POKEDEX</span> Todos <span>NÍVEL</span> Todos</nav>
+                    <input placeholder="buscar área..." value="Never a hunt">
+                    <div><section><span>POKÉMON</span><span>NÍVEL</span><span>TIPO</span></section>
+                       <div><b>Bellsprout</b><span>Nv 1</span><i>GRASS</i></div>
+                       <div><b>Caterpie</b><span>Nv 1</span><i>BUG</i></div>
+                       <div><b>Geodude</b><span>Nv 1</span><i>ROCK</i></div>
+                       <div><b>Magikarp</b><span>Nv 1</span><i>WATER</i></div>
+                       <div><b>Oddish</b><span>Nv 1</span><i>GRASS</i></div>
+                       <div><b>Paras</b><span>Nv 1</span><i>BUG</i></div>
+                       <div><b>Pidgey</b><span>Nv 1</span><i>NORMAL</i></div>
+                       <div hidden><b>Hidden</b><span>Nv 1</span></div>
+                       <div class="chat"><b>Ignored</b><span>Nv 1</span></div>
+                       <div style="overflow:auto;height:15px"><div style="height:500px"></div><div><b>Offscreen</b><span>Nv 1</span></div></div>
+                    </div>
+                    <footer>146 de 146 áreas em Kanto · passe o mouse numa área para ver a ficha</footer>
+                """ + panel + "</div>");
+            Assert.Equal(8, rows.Count);
+            Assert.All(rows, row => Assert.Equal("Kanto", row.Map));
+            Assert.Equal(mapOnly[0], rows[^1]);
+            return rows;
+        }
+        finally { host.Close(); }
+    }
+
+    private static void CheckFollowFocus(MainWindow window, List<WebView2> controls, IReadOnlyList<VisibleHunt> rows)
+    {
+        window.HuntButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var advisor = Assert.Single(window.OwnedWindows.OfType<HuntWindow>());
+        var model = Assert.IsType<HuntAdvisorViewModel>(advisor.DataContext);
+        Assert.True(advisor.LiveTab.IsChecked);
+        Assert.False(advisor.OpenEntry.IsVisible);
+        model.Slot.LiveComparison.UpdateLive(rows);
+        Assert.Equal("Bellsprout", advisor.Recommendation.Text);
+        advisor.UpdateLayout();
+        Assert.InRange(advisor.ActualWidth, 510, 545);
+        CaptureShell(advisor, "advisor-live");
+        var slot = model.Selected;
+        var other = window.Deck.Accounts.First(account => account != slot);
+        var layout = window.Deck.Layout;
+        controls[other.Slot - 1].RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent) { Handled = true });
+        Assert.Same(other, model.Selected);
+        Assert.True(other.IsSelected);
+        Assert.True(model.Slot.Live);
+        Assert.Equal(layout, window.Deck.Layout);
+        Assert.Empty(model.Slot.LiveComparison.Rows);
+        controls[slot.Slot - 1].RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent) { Handled = true });
+        Assert.Same(slot, model.Selected);
+        Assert.Equal("Bellsprout", advisor.Recommendation.Text);
+        advisor.EstimateTab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(model.Slot.Live);
+        advisor.OpenEntry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        advisor.HuntName.Text = "Draft";
+        controls[other.Slot - 1].RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent) { Handled = true });
+        Assert.Same(slot, model.Selected);
+        advisor.XPBox.Text = "12";
+        advisor.CoinsBox.Text = "1";
+        advisor.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Same(other, model.Selected);
+        Assert.DoesNotContain(model.Slot.Selected.Estimates.Samples, row => row.Hunt == "Draft");
+        controls[slot.Slot - 1].RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent) { Handled = true });
+        Assert.Equal("Draft", Assert.Single(model.Slot.Selected.Estimates.Samples).Hunt);
+        window.HuntButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True(advisor.LiveTab.IsChecked);
+        Assert.Same(slot, model.Selected);
+        var maps = new[] { "Kanto", "Outland", "Johto", "Hoenn", "Sinnoh" };
+        var names = new[] { "Wormadam", "Abomasnow", "Kricketune", "Grotle", "Mothim", "Yanmega", "Cherrim",
+            "Gengar", "Squirtle", "Oddish", "Paras", "Geodude", "Caterpie", "Bellsprout", "Pidgey", "Venusaur" };
+        var targets = Enumerable.Range(0, 1049).Select(i => new VisibleHunt(
+            i < names.Length ? names[i] : $"Test area {i}", i < 7 ? "Sinnoh" : maps[i % 5],
+            i < 7 ? 2000 : 100, 1_200_000_000m / (i + 1), 2_800_000m / (i + 1),
+            696 - i % 500, i % 90 + 3, .02m, i < 511)).ToArray();
+        model.Slot.LiveComparison.ReplaceLive(new("Charizard", 2466, 2466, targets.Length, targets));
+        model.Slot.LiveStatus = "Risk shows estimated HP used per fight. Unrated hunts appear last.";
+        advisor.UpdateLayout();
+        Assert.Equal("Charizard", advisor.ActivePokemon.Text);
+        Assert.Equal("Wormadam", advisor.Recommendation.Text);
+        Assert.True(advisor.UnlockedToggle.IsChecked);
+        Assert.Equal(511, advisor.RankingRows.Items.Count);
+        Assert.NotNull(advisor.RankingRows.ItemContainerGenerator.ContainerFromIndex(0));
+        Assert.Null(advisor.RankingRows.ItemContainerGenerator.ContainerFromIndex(500));
+        CaptureShell(advisor, "advisor-automatic");
+        advisor.UnlockedToggle.IsChecked = false;
+        Assert.Equal(1049, advisor.RankingRows.Items.Count);
+        advisor.Close();
+        Assert.Empty(model.Slot.LiveComparison.Rows);
+    }
+
+    private static void CheckHuntAdvisor(MainWindow window, SettingsStore store)
+    {
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        static void Select(RadioButton tab) => tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Click(window.HuntButton);
+        var advisor = Assert.Single(window.OwnedWindows.OfType<HuntWindow>());
+        var model = Assert.IsType<HuntAdvisorViewModel>(advisor.DataContext);
+        advisor.UpdateLayout();
+        CaptureShell(advisor, "advisor-empty");
+        Assert.True(advisor.EstimateTab.IsChecked);
+        Click(advisor.RenameSetup);
+        advisor.SetupName.Text = "Charizard  ·  Solo";
+        Click(advisor.ConfirmName);
+        Click(advisor.OpenEntry);
+        advisor.HuntName.Text = "Wormadam";
+        advisor.MapBox.Text = "Sinnoh";
+        advisor.XPBox.Text = "1.2B";
+        advisor.CoinsBox.Text = "2.8M";
+        advisor.KillsBox.Text = "696";
+        advisor.RiskBox.Text = "3%";
+        advisor.ShiniesBox.Text = "1/4000";
+        CaptureShell(advisor, "advisor-form");
+        Click(advisor.AddButton);
+        Assert.False(advisor.EntryOverlay.IsVisible);
+        Assert.Single(model.Slot.Selected.Estimates.Samples);
+        Click(advisor.OpenEntry);
+        advisor.BatchToggle.IsChecked = true;
+        advisor.PasteBox.Text = """
+            Wormadam Trash;Sinnoh;1.1B;2.5M;639;5;0.16
+            Abomasnow;Sinnoh;1B;4.4M;615;20;0.15
+            Kricketune;Sinnoh;960.6M;2.7M;542;3;0.135
+            Grotle;Sinnoh;852.6M;2.1M;568;3;0.142
+            Mothim;Sinnoh;851.5M;2.6M;864;8;1/4000
+            Yanmega;Sinnoh;844.1M;2.3M;682;13;0.17
+            Cherrim;Sinnoh;839.7M;2.1M;705;7;0.176
+            Gengar;Kanto;36.6M;600K;380;5;0.095
+            Gengar;Outland;81.2M;1.1M;430;15;0.108
+            Espeon;Johto;338.6M;1.6M;510;6;0.128
+            Absol;Hoenn;644.9M;1.8M;575;7;0.144
+            """;
+        Click(advisor.AddButton);
+        advisor.BatchToggle.IsChecked = false;
+        Assert.Equal("Wormadam", advisor.Recommendation.Text);
+        Assert.Equal(6, advisor.MapOptions.Items.Count);
+        if (File.Exists(Path.Combine(AppContext.BaseDirectory, "HuntPortraits.zip")))
+            Assert.IsAssignableFrom<BitmapSource>(advisor.LeadPortrait.Source);
+        CaptureShell(advisor, "advisor");
+        Select(advisor.CoinsGoal);
+        Assert.Equal("Abomasnow", advisor.Recommendation.Text);
+        Select(advisor.BalanceGoal);
+        Assert.Equal("Abomasnow", advisor.Recommendation.Text);
+        Select(advisor.ShinyGoal);
+        Assert.Equal("Mothim", advisor.Recommendation.Text);
+        advisor.UpdateLayout();
+        var map = advisor.MapOptions.ItemContainerGenerator.ContainerFromIndex(1);
+        Click(Assert.IsType<Button>(VisualTreeHelper.GetChild(map, 0)));
+        Assert.Equal("Sinnoh", model.Slot.Selected.Comparison.SelectedMap);
+        Assert.Equal(8, model.Slot.Selected.Comparison.Rows.Count);
+        CaptureShell(advisor, "advisor-shiny");
+        Select(advisor.RunTab);
+        Assert.False(advisor.BatchToggle.IsChecked);
+        Assert.Empty(model.Slot.Selected.Comparison.Ranking);
+        Click(advisor.OpenEntry);
+        advisor.BatchToggle.IsChecked = true;
+        advisor.PasteBox.Text = "Gengar;Kanto;20;15000;440;30;18;0;1\nGrotle;Sinnoh;15;8800;410;21;4;0;0\nAbsol;Hoenn;30;19000;590;70;6;1;0";
+        Click(advisor.AddButton);
+        advisor.BatchToggle.IsChecked = false;
+        Assert.Equal("Gengar", advisor.Recommendation.Text);
+        advisor.NoDeaths.IsChecked = true;
+        Assert.Equal("Absol", advisor.Recommendation.Text);
+        advisor.Width = advisor.MinWidth;
+        CaptureShell(advisor, "advisor-runs");
+        Click(advisor.EntryButton);
+        Assert.Equal(3, model.Slot.Selected.Runs.Rows.Count);
+        CaptureShell(advisor, "advisor-entries");
+        Click(advisor.NewSetup);
+        advisor.SetupName.Text = "Second setup";
+        Click(advisor.ConfirmName);
+        Assert.Equal(1, advisor.Setups.SelectedIndex);
+        Assert.Empty(model.Slot.Selected.Comparison.Ranking);
+        advisor.Setups.SelectedIndex = 0;
+        Assert.Equal("Absol", advisor.Recommendation.Text);
+        Assert.Null(store.Hunts.Load(1));
+        Click(advisor.SaveButton);
+        Assert.Equal(2, store.Hunts.Load(1)!.Length);
+        advisor.Slots.SelectedIndex = 1;
+        Assert.Empty(model.Slot.Selected.Comparison.Ranking);
+        Assert.Equal(1, window.Deck.Settings.LastActive);
+        Assert.All(window.Panes, p => Assert.Null(p.BrowserHost.Child));
+        Click(window.HuntButton);
+        Assert.Same(advisor, Assert.Single(window.OwnedWindows.OfType<HuntWindow>()));
+        advisor.Close();
+        Click(window.HuntButton);
+        advisor = Assert.Single(window.OwnedWindows.OfType<HuntWindow>());
+        Assert.Equal("Absol", advisor.Recommendation.Text);
+        advisor.Close();
     }
 
     private static async Task WaitUntil(Func<bool> ready, Func<string>? details = null)

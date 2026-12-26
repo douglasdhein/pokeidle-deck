@@ -2,7 +2,23 @@
 
 Run on 2026-12-25 for version 0.1.0. The test machine ran Windows x64 build 26300 with .NET SDK 11.0.101, .NET 10.0.16 Windows Desktop and Evergreen 159.0.4402.78 installed. The project targets .NET 10. The local release is framework-dependent, x64 and unsigned.
 
-## Results
+## Hunt advisor update on 2026-12-26
+
+The Windows x64 Release build completed with zero errors and zero warnings. The default suite passed 280 tests and skipped the opt-in desktop test. The opt-in suite passed all 281 tests. The current executable is under `src\PokeIdleDeck\bin\Release\net10.0-windows\win-x64`. The previous packaged build predates the advisor.
+
+The advisor tests cover time weighting, relative scores, ties, net losses, kill rates, optional risk, shiny counts and per-kill odds. They also check separate map identities, missing data, invalid batches, slot isolation, version 1 snapshot compatibility, atomic replacement and deletion. The desktop test opened **Hunts** with all browser panes closed, entered synthetic data, compared four goals, selected a map, filtered runs, changed setups and slots, saved to a temporary directory and reopened the advisor. It then exercised all four public game pages with fresh profiles. No real accounts were used.
+
+The optional artwork pack contained 761 PNGs including alternate forms. A separate WPF decode check accepted all 761. Tests cover fallback behavior, name variants, rejected paths and malformed or oversized images. The desktop run included the local pack. The rendered controls were reviewed in XP and shiny rankings, in the entry form and at minimum window width for recorded runs.
+
+The automatic reader was tested in a disposable Evergreen WebView2 with developer UI and host messaging disabled. An isolated ES module on about:blank supplied synthetic active cards, a team, combat inputs and a catalogue. The unmodified origin gate rejected this page. A test adapter substituted the fixture origin only for this isolated view. With no map open, changing the active team member from Blastoise to Arcanine changed the XP leader from Growlithe to Chikorita. The test checked that the card was never clicked, an unrelated getter never ran, and removing the active handler produced no result. An expanded catalogue returned all 1,049 synthetic hunts. Delayed responses were rejected at each read stage in unit tests.
+
+A separate WPF check invoked **Hunts** with an existing manual tab, verified the active name, filtered 1,049 synthetic rows down to 511 by trainer level and checked that offscreen rows were virtualized. The local forecast tests cover type-dependent damage inputs, cooldown carry-over, attack intervals, exposure to counterattacks, immune and lethal matchups, different spawn weights and shiny eligibility. None of these fixtures supply production values.
+
+The fallback reader was exercised in a disposable WebView2 against synthetic map and list panels based on the owner's screenshots. Tests checked the app route guard, visible rows, clipping, repeated filter labels, Portuguese number formats, separate trainer and Pokémon XP, missing rates, map filters and session isolation. A WPF focus event on a second pane switched the advisor without changing the deck layout. A pending edit stayed with the original slot. Closing the advisor cleared live rows. The compact window rendered at 540 device-independent pixels wide.
+
+No authenticated game session was inspected. The signed-in client's module bindings, actual hunt catalogue and account-specific rates remain unverified. The local simulation is an estimate and cannot reproduce every boost, healing or multi-target effect. The tests cannot establish a globally optimal hunt or measure network traffic from the game, browser or operating system.
+
+## Initial results on 2026-12-25
 
 | Check | Outcome |
 | --- | --- |
@@ -30,5 +46,5 @@ The opt-in desktop test uses WPF and real Evergreen instances in a temporary dir
 - Login, two-factor authentication, CAPTCHA completion, authenticated session retention and actual in-game actions need the account owner's manual checks. No real accounts were used. HTTP success cannot prove that the entire game is playable or that anti-bot challenges will accept an embedded browser.
 - Actual audible volume balance across game streams, drivers, virtual audio devices and exclusive outputs was not verified. Native mute state was tested. The meter reports aggregate process counters, not exact private memory or per-account performance.
 - Verify the shortcut with keyboard focus inside the game, multi-monitor switching at mixed DPI and sustained use with four authenticated accounts on the owner's hardware. The full-screen buttons were exercised programmatically.
-- The [extension review](hunt-review.md) could not establish a legitimate testable Chromium artifact. No version of /hunt ran, so its permissions, recommendations and disable/reload behavior remain unverified. The build keeps it blocked.
+- The [static review](hunt-review.md) identified external uploads in /hunt 1.0.33. Its runtime behavior in WebView2 remains unverified. The build keeps the extension blocked.
 - The NuGet audit checks published advisories. It is not a full security examination of dependencies, Evergreen or the live game.

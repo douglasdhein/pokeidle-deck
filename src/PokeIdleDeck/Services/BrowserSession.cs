@@ -209,6 +209,40 @@ internal sealed class BrowserSession : IDisposable
         catch (Exception e) when (IsBrowserError(e)) { Fail(_core); }
     }
 
+    internal async Task<HuntSnapshot?> ReadHuntSnapshotAsync(Func<bool> focused, Action<string> onUnavailable)
+    {
+        var core = _core;
+        var navigation = _navigation;
+        if (core == null) return null;
+        bool Current() => !_disposed && core == _core && navigation == _navigation && focused()
+            && Account.IsSelected && Account.State == AccountState.Ready && _view?.IsVisible == true
+            && VisibleHunts.IsGame(core.Source);
+
+        try
+        {
+            var result = await HuntReader.ReadAsync(core.CallDevToolsProtocolMethodAsync, Current, onUnavailable);
+            return Current() ? result : null;
+        }
+        catch (Exception ex) when (IsBrowserError(ex) || ex is OperationCanceledException) { return null; }
+    }
+
+    internal async Task<IReadOnlyList<VisibleHunt>?> ReadVisibleHuntsAsync()
+    {
+        var core = _core;
+        var navigation = _navigation;
+        if (core == null || _view?.IsVisible != true || Account.State != AccountState.Ready ||
+            !Account.IsSelected || _disposed) return null;
+        try
+        {
+            if (!VisibleHunts.IsGame(core.Source)) return null;
+            var json = await core.ExecuteScriptAsync(VisibleHunts.Script);
+            if (core != _core || navigation != _navigation || Account.State != AccountState.Ready ||
+                !Account.IsSelected || _view?.IsVisible != true || !VisibleHunts.IsGame(core.Source)) return null;
+            return VisibleHunts.Parse(json);
+        }
+        catch (Exception ex) when (IsBrowserError(ex) || ex is OperationCanceledException) { return null; }
+    }
+
     private void ApplyPreferences()
     {
         if (_core == null || _view == null) return;

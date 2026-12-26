@@ -15,5 +15,10 @@
     <None Include="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" Link="licenses\WebView2-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(PkgMicrosoft_Web_WebView2)\NOTICE.txt" Link="licenses\WebView2-NOTICE.txt" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="PokeIdleDeck.Tests" />
+    <EmbeddedResource Include="Services/HuntSnapshot.js" LogicalName="PokeIdleDeck.HuntSnapshot.js"/>
+    <EmbeddedResource Include="Services/VisibleHunts.js" LogicalName="PokeIdleDeck.VisibleHunts.js"/>
+    <!-- Optional artwork for this private build. Never include it in a published package. -->
+    <None Include="../../artifacts/HuntPortraits.zip" Condition="Exists('../../artifacts/HuntPortraits.zip')"
+          Link="HuntPortraits.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>
