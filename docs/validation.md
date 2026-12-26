@@ -2,6 +2,12 @@
 
 Run on 2026-12-25 for version 0.1.0. The test machine ran Windows x64 build 26300 with .NET SDK 11.0.101, .NET 10.0.16 Windows Desktop and Evergreen 159.0.4402.78 installed. The project targets .NET 10. The local release is framework-dependent, x64 and unsigned.
 
+## Maximized window on 2026-12-26
+
+On a 1920 × 1080 primary display the Windows work area was 1920 × 1032. Before the fix the performance bar ended at y = 1082, 50 pixels beyond the work area. The regression test checks the toolbar and footer in screen coordinates against the Windows work area, including after returning from F11. It also checks the full monitor bounds in F11 and the original window size after restoring.
+
+All 281 tests passed in Release with the desktop test enabled. Three disposable profiles were open in Focus. The same visible WebView2 stayed above the compact and expanded performance bar throughout the transitions. The WPF previews exclude native web content. Other monitors, DPI changes and other taskbar positions were not exercised on this machine.
+
 ## Hunt advisor update on 2026-12-26
 
 The Windows x64 Release build completed with zero errors and zero warnings. The default suite passed 280 tests and skipped the opt-in desktop test. The opt-in suite passed all 281 tests. The current executable is under `src\PokeIdleDeck\bin\Release\net10.0-windows\win-x64`. The previous packaged build predates the advisor.

@@ -3,11 +3,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="clr-namespace:PokeIdleDeck.Views"
     xmlns:vm="clr-namespace:PokeIdleDeck.ViewModels"
-    Title="pokeidle-deck" Style="{StaticResource Shell}" WindowStyle="None"
+    Title="pokeidle-deck" Style="{StaticResource Shell}"
     Width="1340" Height="840" MinWidth="860" MinHeight="500" WindowStartupLocation="CenterScreen"
     Loaded="OnLoaded" Closing="OnClosing" StateChanged="OnWindowStateChanged" PreviewKeyDown="OnShortcut">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
+                      UseAeroCaptionButtons="False" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
     <Border x:Name="Frame" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
         <DockPanel>

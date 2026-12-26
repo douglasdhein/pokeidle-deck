@@ -33,6 +33,9 @@ public partial class MainWindow : Window
         Deck = new DeckViewModel(store.Load(out _recovered));
         InitializeComponent();
         _fullscreen = new FullscreenController(this);
+        SizeChanged += UpdateFramePadding;
+        LocationChanged += UpdateFramePadding;
+        DpiChanged += UpdateFramePadding;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         DataContext = Deck;
@@ -68,6 +71,7 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
+        UpdateFramePadding(sender, e);
         if (_recovered) Warn("Settings could not be read. Profiles remain on disk. Changes will save new preferences.");
         var opening = new List<Task>();
         foreach (var pane in Panes)
@@ -281,10 +285,13 @@ public partial class MainWindow : Window
     private void Maximize(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
+    private void UpdateFramePadding(object? sender, EventArgs e) =>
+        Frame.Padding = _fullscreen.MaximizedPadding();
+
     private void OnWindowStateChanged(object? sender, EventArgs e)
     {
         var maximized = WindowState == WindowState.Maximized;
-        Frame.Padding = new Thickness(maximized ? SystemParameters.WindowNonClientFrameThickness.Left : 0);
+        UpdateFramePadding(sender, e);
         MaxButton.Content = maximized ? "\uE923" : "\uE922";
         MaxButton.ToolTip = maximized ? "Restore" : "Maximize";
     }

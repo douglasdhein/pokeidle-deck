@@ -10,10 +10,31 @@ internal sealed class FullscreenController(Window window)
     private WindowState _state;
     public bool Active { get; private set; }
 
+    // WindowChrome extends the WPF client into the invisible resize frame. Measure
+    // its actual overhang in window coordinates, including this monitor's DPI.
+    public Thickness MaximizedPadding()
+    {
+        if (window.WindowState != WindowState.Maximized || !window.IsLoaded ||
+            !TryGetMonitor(new WindowInteropHelper(window).Handle, out var info)) return default;
+
+        var work = info.WorkArea;
+        var start = window.PointFromScreen(new Point(work.Left, work.Top));
+        var end = window.PointFromScreen(new Point(work.Right, work.Bottom));
+        return new Thickness(Math.Max(0, start.X), Math.Max(0, start.Y),
+            Math.Max(0, window.ActualWidth - end.X), Math.Max(0, window.ActualHeight - end.Y));
+    }
+
+    private static bool TryGetMonitor(nint handle, out MonitorInfo info)
+    {
+        info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        return GetMonitorInfoW(MonitorFromWindow(handle, 2), ref info);
+    }
+
     public void Toggle()
     {
         if (Active)
         {
+            window.WindowStyle = WindowStyle.SingleBorderWindow;
             window.ResizeMode = ResizeMode.CanResize;
             window.Left = _bounds.Left;
             window.Top = _bounds.Top;
@@ -25,11 +46,11 @@ internal sealed class FullscreenController(Window window)
         }
 
         var handle = new WindowInteropHelper(window).Handle;
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfoW(MonitorFromWindow(handle, 2), ref info)) return;
+        if (!TryGetMonitor(handle, out var info)) return;
         _bounds = window.RestoreBounds;
         _state = window.WindowState;
         window.WindowState = WindowState.Normal;
+        window.WindowStyle = WindowStyle.None;
         window.ResizeMode = ResizeMode.NoResize;
         Active = true;
         var screen = info.Screen;

@@ -53,6 +53,67 @@ public sealed class DesktopSmokeTests
         await completion.Task.WaitAsync(TimeSpan.FromSeconds(100));
     }
 
+    private static async Task CheckMaximizedWindowAsync(MainWindow window)
+    {
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var pane = Assert.Single(window.Panes, p => p.IsVisible);
+        var browser = Assert.IsType<WebView2>(pane.BrowserHost.Child);
+        var restored = new Point(window.Left, window.Top);
+        // Use the primary monitor for the SystemParameters reference measurements.
+        var work = SystemParameters.WorkArea;
+        window.Left = work.Left + (work.Width - window.Width) / 2;
+        window.Top = work.Top + (work.Height - window.Height) / 2;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var normal = window.RestoreBounds;
+
+        void CheckEdges(Rect area, FrameworkElement top)
+        {
+            window.UpdateLayout();
+            var bar = window.Performance;
+            Assert.True(top.IsVisible && bar.IsVisible);
+            var fromPixels = PresentationSource.FromVisual(window)!.CompositionTarget!.TransformFromDevice;
+            var start = fromPixels.Transform(top.PointToScreen(new Point(0, 0)));
+            var end = fromPixels.Transform(bar.PointToScreen(new Point(bar.ActualWidth, bar.ActualHeight)));
+            var content = new Rect(start, end);
+            var description = $"Expected toolbar and performance bar inside {area}, got {content}.";
+            Assert.True(area.Contains(content), description);
+            Assert.True(area.Width - content.Width <= 4 && area.Height - content.Height <= 4, description);
+            Assert.Same(browser, pane.BrowserHost.Child);
+            Assert.True(browser.IsVisible && browser.ActualHeight > 0);
+            Assert.True(browser.PointToScreen(new Point(0, browser.ActualHeight)).Y <=
+                bar.PointToScreen(new Point(0, 0)).Y);
+        }
+
+        Click(window.MaxButton);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Equal(WindowState.Maximized, window.WindowState);
+        CheckEdges(work, window.Toolbar);
+        CaptureShell(window, "maximized");
+        Click(window.Performance.Toggle);
+        CheckEdges(work, window.Toolbar);
+        CaptureShell(window, "maximized-details");
+        Click(window.Performance.Toggle);
+
+        Click(window.EnterFull);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.False(window.Toolbar.IsVisible);
+        var screen = new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+        CheckEdges(screen, window.Frame);
+        Click(window.ExitFull);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Equal(WindowState.Maximized, window.WindowState);
+        CheckEdges(work, window.Toolbar);
+
+        Click(window.MaxButton);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        Assert.Equal(normal.Width, window.ActualWidth, 0);
+        Assert.Equal(normal.Height, window.ActualHeight, 0);
+        Assert.Equal(new Thickness(0), window.Frame.Padding);
+        window.Left = restored.X;
+        window.Top = restored.Y;
+    }
+
     private static async Task CheckDesktopAsync()
     {
         var temp = Directory.CreateTempSubdirectory("pokeidle-deck-live-");
@@ -187,6 +248,7 @@ public sealed class DesktopSmokeTests
                 () => string.Join(" / ", window.Deck.Accounts.Select(a => $"{a.State} {a.Notice}")));
             Assert.All(window.Deck.Accounts.Skip(1), a => Assert.True(a.State == AccountState.Ready, a.Notice));
             Assert.True(window.FocusMode.IsChecked);
+            await CheckMaximizedWindowAsync(window);
             Assert.Single(window.Panes, p => p.IsVisible);
             Assert.Equal(AccountState.Closed, window.Panes[0].Account.State);
             foreach (var pane in window.Panes.Skip(1))
