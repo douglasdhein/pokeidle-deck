@@ -1,14 +1,56 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
+using PokeIdleDeck.Models;
 
 namespace PokeIdleDeck.Views;
 
 internal sealed class FullscreenController(Window window)
 {
     private Rect _bounds;
-    private WindowState _state;
+    private WindowState _state, _beforeMinimize;
     public bool Active { get; private set; }
+
+    public WindowPlacement? CapturePlacement()
+    {
+        // F11 temporarily replaces the normal window with a monitor-sized surface.
+        var bounds = Active ? _bounds : window.RestoreBounds;
+        if (bounds.IsEmpty || !double.IsFinite(bounds.X + bounds.Y + bounds.Width + bounds.Height)) return null;
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var state = Active ? _state : window.WindowState == WindowState.Minimized ? _beforeMinimize : window.WindowState;
+        return new WindowPlacement(
+            (int)Math.Round(bounds.Left * dpi.DpiScaleX), (int)Math.Round(bounds.Top * dpi.DpiScaleY),
+            (int)Math.Round(bounds.Width * dpi.DpiScaleX), (int)Math.Round(bounds.Height * dpi.DpiScaleY),
+            state == WindowState.Maximized, Active);
+    }
+
+    public void RememberState()
+    {
+        if (window.WindowState != WindowState.Minimized) _beforeMinimize = window.WindowState;
+    }
+
+    public void RestorePlacement(WindowPlacement placement)
+    {
+        if (!placement.IsValid) return;
+        var region = new NativeRect
+        {
+            Left = placement.Left, Top = placement.Top,
+            Right = placement.Left + placement.Width, Bottom = placement.Top + placement.Height
+        };
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfoW(MonitorFromRect(ref region, 2), ref info)) return;
+        var work = info.WorkArea;
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var fit = placement.Fit(work.Left, work.Top, work.Right, work.Bottom,
+            (int)Math.Ceiling(window.MinWidth * dpi.DpiScaleX), (int)Math.Ceiling(window.MinHeight * dpi.DpiScaleY));
+
+        // Set the restorable rectangle on the intended monitor before maximizing.
+        const uint noActivateOrZOrder = 0x0010 | 0x0004;
+        var handle = new WindowInteropHelper(window).Handle;
+        if (SetWindowPos(handle, 0, fit.Left, fit.Top, fit.Width, fit.Height, noActivateOrZOrder) && fit.Maximized)
+            window.WindowState = WindowState.Maximized;
+    }
 
     // WindowChrome extends the WPF client into the invisible resize frame. Measure
     // its actual overhang in window coordinates, including this monitor's DPI.
@@ -71,6 +113,8 @@ internal sealed class FullscreenController(Window window)
 
     [DllImport("user32.dll")]
     private static extern nint MonitorFromWindow(nint handle, uint flags);
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromRect(ref NativeRect rect, uint flags);
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern bool GetMonitorInfoW(nint monitor, ref MonitorInfo info);
     [DllImport("user32.dll")]

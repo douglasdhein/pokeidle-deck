@@ -38,6 +38,11 @@ public partial class MainWindow : Window
         DpiChanged += UpdateFramePadding;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        if (Deck.Settings.Window is { IsValid: true } saved)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            SourceInitialized += (_, _) => _fullscreen.RestorePlacement(saved);
+        }
         DataContext = Deck;
         Panes = Deck.Accounts.Select(account => new AccountPane(account, store)).ToArray();
         foreach (var pane in Panes)
@@ -71,6 +76,14 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
+        // Wait until WPF has applied the native show state before capturing the F11 return bounds.
+        if (Deck.Settings.Window is { IsValid: true, Fullscreen: true })
+        {
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (!_closing && !_fullscreen.Active) ToggleFullscreen();
+            }, DispatcherPriority.Loaded);
+        }
         UpdateFramePadding(sender, e);
         if (_recovered) Warn("Settings could not be read. Profiles remain on disk. Changes will save new preferences.");
         var opening = new List<Task>();
@@ -152,6 +165,7 @@ public partial class MainWindow : Window
         e.Cancel = true;
         if (_closing) return;
         _closing = true;
+        Deck.Settings.Window = _fullscreen.CapturePlacement();
         IsEnabled = false;
         _monitor.Stop();
         _audioTimer.Stop();
@@ -290,6 +304,7 @@ public partial class MainWindow : Window
 
     private void OnWindowStateChanged(object? sender, EventArgs e)
     {
+        _fullscreen.RememberState();
         var maximized = WindowState == WindowState.Maximized;
         UpdateFramePadding(sender, e);
         MaxButton.Content = maximized ? "\uE923" : "\uE922";
@@ -307,11 +322,13 @@ public partial class MainWindow : Window
         if (e.Key == Key.F11 || (_fullscreen.Active && e.Key == Key.Escape))
         {
             e.Handled = true;
-            if (!e.IsRepeat) Dispatcher.InvokeAsync(() => Fullscreen(this, e));
+            if (!e.IsRepeat) Dispatcher.InvokeAsync(ToggleFullscreen);
         }
     }
 
-    private void Fullscreen(object sender, RoutedEventArgs e)
+    private void Fullscreen(object sender, RoutedEventArgs e) => ToggleFullscreen();
+
+    private void ToggleFullscreen()
     {
         _fullscreen.Toggle();
         Toolbar.Visibility = _fullscreen.Active ? Visibility.Collapsed : Visibility.Visible;

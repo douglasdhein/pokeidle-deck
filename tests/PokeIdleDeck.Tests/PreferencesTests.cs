@@ -20,6 +20,7 @@ public sealed class PreferencesTests : IDisposable
 
         Assert.False(recovered);
         Assert.False(settings.HuntRequested);
+        Assert.Null(settings.Window);
         Assert.Equal(4, settings.Accounts.Length);
         Assert.Same(settings.Accounts[0], Assert.Single(settings.Accounts, settings.ShouldOpen));
         Assert.All(settings.Accounts, account => Assert.False(account.HuntRequested));
@@ -76,7 +77,8 @@ public sealed class PreferencesTests : IDisposable
             ShowMonitor = false,
             MuteAll = true,
             HuntRequested = true,
-            LastActive = 3
+            LastActive = 3,
+            Window = new(-1640, 42, 1240, 712, Maximized: true, Fullscreen: false)
         };
         var third = source.Accounts[2];
         third.Name = "Estação 3";
@@ -98,6 +100,7 @@ public sealed class PreferencesTests : IDisposable
         Assert.True(saved.MuteAll);
         Assert.True(saved.HuntRequested);
         Assert.Equal(3, saved.LastActive);
+        Assert.Equal(source.Window, saved.Window);
         var account = saved.Accounts[2];
         Assert.Equal("Estação 3", account.Name);
         Assert.True(account.OpenAtStartup);
@@ -113,7 +116,9 @@ public sealed class PreferencesTests : IDisposable
         using var document = JsonDocument.Parse(File.ReadAllBytes(SettingsFile));
         var root = document.RootElement;
         Assert.Equal(new[] { "Accounts", "DefaultLayout", "DefaultZoom", "HuntRequested",
-            "LastActive", "MuteAll", "ShowMonitor", "Startup" }, Keys(root));
+            "LastActive", "MuteAll", "ShowMonitor", "Startup", "Window" }, Keys(root));
+        Assert.Equal(new[] { "Fullscreen", "Height", "Left", "Maximized", "Top", "Width" },
+            Keys(root.GetProperty("Window")));
         Assert.All(root.GetProperty("Accounts").EnumerateArray(), slot =>
             Assert.Equal(new[] { "HuntRequested", "Muted", "Name", "OpenAtStartup",
                 "Volume", "WasOpen", "Zoom" }, Keys(slot)));
@@ -121,6 +126,38 @@ public sealed class PreferencesTests : IDisposable
         static string[] Keys(JsonElement item) =>
             item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
     }
+
+    [Fact]
+    public void OlderSettingsRemainUsableWithoutSavedWindowCoordinates()
+    {
+        File.WriteAllText(SettingsFile, """{"DefaultZoom":85,"LastActive":2}""");
+        var settings = Store.Load(out bool recovered);
+        Assert.False(recovered);
+        Assert.Null(settings.Window);
+        Assert.Equal(85, settings.DefaultZoom);
+        Assert.Equal(2, settings.LastActive);
+    }
+
+    [Fact]
+    public void WindowPlacementPreservesNegativeCoordinatesAndFitsAnAvailableMonitor()
+    {
+        var saved = new WindowPlacement(-1720, 50, 1300, 800, true, false);
+        Assert.Equal(saved, saved.Fit(-1920, 0, 0, 1032, 860, 500));
+        Assert.Equal(saved with { Left = 310, Top = 116 }, saved.Fit(0, 0, 1920, 1032, 860, 500));
+        Assert.Equal(saved with { Left = 0, Top = 40, Width = 1024, Height = 680 },
+            saved.Fit(0, 40, 1024, 720, 860, 500));
+        var tiny = new WindowPlacement(1700, 900, 100, 100, false, false);
+        Assert.Equal(new WindowPlacement(1060, 532, 860, 500, false, false),
+            tiny.Fit(0, 0, 1920, 1032, 860, 500));
+    }
+
+    [Theory]
+    [InlineData(0, 1, 0, 100)]
+    [InlineData(0, 1, 20, -50)]
+    [InlineData(int.MaxValue, 1, 800, 600)]
+    [InlineData(1, int.MaxValue, 800, 600)]
+    public void InvalidWindowBoundsCannotBeRestored(int left, int top, int width, int height) =>
+        Assert.False(new WindowPlacement(left, top, width, height, false, false).IsValid);
 
     [Fact]
     public async Task SaveCapturesTheCurrentStateAndReplacesPreviousSettingsWithoutLeavingTempFiles()

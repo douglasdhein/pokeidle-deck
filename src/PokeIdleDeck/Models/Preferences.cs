@@ -25,6 +25,27 @@ public enum LayoutMode { Grid, Columns, Focus }
 [JsonConverter(typeof(JsonStringEnumConverter<StartupMode>))]
 public enum StartupMode { Restore, Selected, Empty }
 
+// The normal window rectangle in desktop pixels, independent of maximized and F11 mode.
+public sealed record WindowPlacement(int Left, int Top, int Width, int Height, bool Maximized, bool Fullscreen)
+{
+    internal bool IsValid => Width > 0 && Height > 0 &&
+        Left <= int.MaxValue - Width && Top <= int.MaxValue - Height;
+
+    internal WindowPlacement Fit(int left, int top, int right, int bottom, int minWidth, int minHeight)
+    {
+        var width = Math.Clamp(Width, Math.Min(minWidth, right - left), right - left);
+        var height = Math.Clamp(Height, Math.Min(minHeight, bottom - top), bottom - top);
+        bool disconnected = Left >= right || Top >= bottom || Left + Width <= left || Top + Height <= top;
+        return this with
+        {
+            Left = disconnected ? left + (right - left - width) / 2 : Math.Clamp(Left, left, right - width),
+            Top = disconnected ? top + (bottom - top - height) / 2 : Math.Clamp(Top, top, bottom - height),
+            Width = width,
+            Height = height
+        };
+    }
+}
+
 public sealed class Preferences : Observable
 {
     public const int SlotCount = 4;
@@ -41,6 +62,9 @@ public sealed class Preferences : Observable
     public bool MuteAll { get => _muteAll; set => Set(ref _muteAll, value); }
     public bool HuntRequested { get => _huntRequested; set => Set(ref _huntRequested, value); }
     public int LastActive { get => _lastActive; set => Set(ref _lastActive, Math.Clamp(value, 1, SlotCount)); }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WindowPlacement? Window { get; set; }
 
     public AccountPreferences[] Accounts { get; init; } = Enumerable.Range(1, SlotCount).Select(CreateAccount).ToArray();
 

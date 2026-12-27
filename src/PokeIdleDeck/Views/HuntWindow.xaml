@@ -137,15 +137,11 @@
                     <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Icons}" Text="&#xE72E;" VerticalAlignment="Center" Foreground="{StaticResource SubtleBrush}"/>
                     <Image Source="{StaticResource Mark}" Width="23" Margin="0,0,10,0"/>
                     <TextBlock Text="Hunt advisor" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border Style="{StaticResource Rule}" Margin="12,7"/>
+                    <TextBlock x:Name="AccountName" Text="{Binding Selected.DisplayName}" ToolTip="{Binding Selected.DisplayName}"
+                               VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource SubtleBrush}"/>
                 </DockPanel>
-                <ListBox DockPanel.Dock="Top" x:Name="Slots" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
-                         AutomationProperties.Name="Account for comparison" Margin="0,0,-4,0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding Slot, StringFormat='Slot {0}'}" TextTrimming="CharacterEllipsis" MaxWidth="168"/>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
                 <DockPanel x:Name="SlotPane" DataContext="{Binding Slot}">
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding DataContext.Live, ElementName=SlotPane, Converter={StaticResource Visible}}">
                         <TextBlock Text="{Binding LiveComparison.LiveSummary}" Foreground="{StaticResource AccentBrush}" FontSize="12"/>
@@ -158,7 +154,7 @@
                                 Visibility="{Binding CanForget, Converter={StaticResource Visible}}"/>
                         <TextBlock Text="{Binding Status}" Style="{StaticResource Small}" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,10,0,10">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,4,0,10">
                         <Border DockPanel.Dock="Right" Background="{StaticResource PanelBrush}" CornerRadius="7" Padding="3">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="LiveTab" Content="From game" IsChecked="{Binding Live, Mode=OneWay}" Click="SelectSource"/>
@@ -322,7 +318,7 @@
                                         <Image Source="{StaticResource Mark}" Width="32" Opacity="0.7" Margin="0,0,0,10"/>
                                         <TextBlock Text="No hunts to rank yet" Style="{StaticResource Heading}" HorizontalAlignment="Center"/>
                                         <TextBlock Style="{StaticResource Small}" Visibility="{Binding DataContext.Manual, ElementName=SlotPane, Converter={StaticResource Visible}}" Text="Add a hunt with the required rates or adjust the filters." Margin="0,4,0,0"/>
-                                        <TextBlock Style="{StaticResource Small}" Visibility="{Binding DataContext.Live, ElementName=SlotPane, Converter={StaticResource Visible}}" Text="Check the account and filters above." Margin="0,4,0,0"/>
+                                        <TextBlock Style="{StaticResource Small}" Visibility="{Binding DataContext.Live, ElementName=SlotPane, Converter={StaticResource Visible}}" Text="Check the focused game and hunt filters." Margin="0,4,0,0"/>
                                     </StackPanel>
                                     <ItemsControl x:Name="RankingRows" ItemsSource="{Binding Rows}"
                                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"

@@ -2,6 +2,12 @@
 
 Run on 2026-12-25 for version 0.1.0. The test machine ran Windows x64 build 26300 with .NET SDK 11.0.101, .NET 10.0.16 Windows Desktop and Evergreen 159.0.4402.78 installed. The project targets .NET 10. The local release is framework-dependent, x64 and unsigned.
 
+## Window restoration and focused hunts on 2026-12-26
+
+The desktop test closed and reopened the main window with a temporary settings file and no active accounts. It checked normal position and size, reopening maximized, restoring the previous rectangle, re-entering F11, leaving F11 for the previous maximized state, and closing while minimized. Unit tests cover older settings, malformed bounds, a negative desktop origin and a disconnected monitor. Mixed-DPI displays and physically unplugging a monitor were not tested.
+
+The advisor no longer offers an account selector. The desktop test verified the read-only account name on initial open and when moving between deck panes. It also checked that a draft stayed with its original slot during a focus change. The automatic ranking preview used synthetic data.
+
 ## Maximized window on 2026-12-26
 
 On a 1920 × 1080 primary display the Windows work area was 1920 × 1032. Before the fix the performance bar ended at y = 1082, 50 pixels beyond the work area. The regression test checks the toolbar and footer in screen coordinates against the Windows work area, including after returning from F11. It also checks the full monitor bounds in F11 and the original window size after restoring.

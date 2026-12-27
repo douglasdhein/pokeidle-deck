@@ -15,6 +15,7 @@ A Windows x64 workspace for up to four independent [PokeIdle](https://pokeidle.i
 - Select a numbered slot to open it. A plus means closed. An amber dot indicates loading, a muted red dot indicates a completed page load, and a warning triangle indicates failure. Hover over the selector for its status. Select another open slot in Focus to switch instantly.
 - **Grid** fills the available space, up to 2×2. Two panes stack in portrait orientation. **Columns** puts all open accounts side by side. **Focus** shows one while the others remain open. The browser controls stay attached when switching modes. Hidden pages remain subject to normal Chromium background throttling.
 - **F11** or the diagonal arrows toggle full screen. Use Escape or the exit icon to leave. Double-click the title bar to maximize or restore.
+- When you close the deck, it remembers the main window's position, size and mode. A maximized window reopens maximized and keeps its previous restore size. F11 also persists. Closing while minimized reopens the last visible mode. If a monitor is disconnected, the window moves to an available work area.
 - The pane toolbar offers account settings, mute, volume, zoom, reload, focus and close. At narrow widths use **Settings → Accounts** for controls that no longer fit. Click the zoom percentage to follow the default again. The global mute preserves individual mute and volume settings.
 - **Settings → General** selects the launch layout, default zoom, audio, performance monitor and startup mode. Restore opens the last set of slots. Selected uses per-account switches. Empty opens none. Changes save locally. Switching layouts on the toolbar leaves the launch preference unchanged.
 - **Settings → Accounts** changes local names and overrides. Names never determine storage paths. Closing a slot preserves its native profile. Use **Clear local data** to close a slot and clear its browsing data after confirmation. Sign-in persistence depends on the game and its session expiration policy.
@@ -22,7 +23,7 @@ A Windows x64 workspace for up to four independent [PokeIdle](https://pokeidle.i
 
 ## Local hunt advisor
 
-Open **Hunts** while the desired slot is in Focus. The advisor selects **From game**, checks the Pokémon in the field and ranks the loaded catalogue. You can leave the map closed. Grid and Columns follow the most recently focused open game pane. Switching to a manual setup pauses live updates. An open editor stays with its original slot until you finish or cancel.
+Open **Hunts** while the desired slot is in Focus. The advisor selects **From game**, checks the Pokémon in the field and ranks the loaded catalogue. You can leave the map closed. The header shows the current account name. Switch accounts in the deck and the advisor follows the focused pane in Focus, Grid and Columns. Switching to a manual setup pauses live updates. An open editor stays with its original slot until you finish or cancel.
 
 ### From game
 

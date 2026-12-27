@@ -15,15 +15,13 @@ internal sealed class HuntAdvisorViewModel : Observable
     internal HuntAdvisorViewModel(DeckViewModel deck, HuntStore store)
     {
         _store = store;
-        Accounts = deck.Accounts;
-        _selected = Accounts[deck.Settings.LastActive - 1];
+        _selected = deck.Accounts[deck.Settings.LastActive - 1];
     }
 
-    public AccountViewModel[] Accounts { get; }
     public AccountViewModel Selected
     {
         get => _selected;
-        set
+        internal set
         {
             if (value != null && Set(ref _selected, value)) Notify(nameof(Slot));
         }

@@ -114,6 +114,88 @@ public sealed class DesktopSmokeTests
         window.Top = restored.Y;
     }
 
+    private static async Task CheckSavedWindowAsync(string directory)
+    {
+        var store = new SettingsStore(directory);
+        await store.SaveAsync(new Preferences { Startup = StartupMode.Empty });
+        var area = SystemParameters.WorkArea;
+        var normal = new Rect(area.Left + 33, area.Top + 25, Math.Min(1030, area.Width - 80),
+            Math.Min(675, area.Height - 60));
+
+        async Task<MainWindow> Open()
+        {
+            var shell = new MainWindow(store) { ShowActivated = false, ShowInTaskbar = false };
+            shell.Show();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.All(shell.Panes, p => Assert.Null(p.BrowserHost.Child));
+            return shell;
+        }
+
+        async Task Close(MainWindow shell)
+        {
+            shell.Close();
+            await WaitUntil(() => !shell.IsVisible);
+        }
+
+        void AssertNormal(MainWindow shell)
+        {
+            Assert.Equal(WindowState.Normal, shell.WindowState);
+            var actual = shell.RestoreBounds;
+            Assert.InRange(Math.Abs(actual.Left - normal.Left), 0, 1);
+            Assert.InRange(Math.Abs(actual.Top - normal.Top), 0, 1);
+            Assert.InRange(Math.Abs(actual.Width - normal.Width), 0, 1);
+            Assert.InRange(Math.Abs(actual.Height - normal.Height), 0, 1);
+        }
+
+        var window = await Open();
+        try
+        {
+            window.Width = normal.Width;
+            window.Height = normal.Height;
+            window.Left = normal.Left;
+            window.Top = normal.Top;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            normal = window.RestoreBounds;
+            await Close(window);
+
+            window = await Open();
+            AssertNormal(window);
+            window.WindowState = WindowState.Maximized;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await Close(window);
+
+            window = await Open();
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            Assert.True(window.Performance.IsVisible);
+            window.MaxButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            AssertNormal(window);
+            window.WindowState = WindowState.Maximized;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.EnterFull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await Close(window);
+            Assert.True(store.Load(out _).Window is { Maximized: true, Fullscreen: true });
+
+            window = await Open();
+            Assert.True(window.ExitFull.IsVisible);
+            Assert.False(window.Toolbar.IsVisible);
+            window.ExitFull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            window.WindowState = WindowState.Minimized;
+            await Close(window);
+
+            window = await Open();
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            Assert.True(window.Toolbar.IsVisible);
+            window.WindowState = WindowState.Normal;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            AssertNormal(window);
+        }
+        finally { if (window.IsVisible) await Close(window); }
+    }
+
     private static async Task CheckDesktopAsync()
     {
         var temp = Directory.CreateTempSubdirectory("pokeidle-deck-live-");
@@ -123,6 +205,7 @@ public sealed class DesktopSmokeTests
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -5000, Top = 0 };
         try
         {
+            await CheckSavedWindowAsync(Path.Combine(temp.FullName, "WindowTest"));
             window.Show();
             await Task.Delay(250);
             CaptureShell(window, "empty");
@@ -367,6 +450,8 @@ public sealed class DesktopSmokeTests
         var advisor = Assert.Single(window.OwnedWindows.OfType<HuntWindow>());
         var model = Assert.IsType<HuntAdvisorViewModel>(advisor.DataContext);
         Assert.True(advisor.LiveTab.IsChecked);
+        Assert.Null(advisor.FindName("Slots"));
+        Assert.Equal(model.Selected.DisplayName, advisor.AccountName.Text);
         Assert.False(advisor.OpenEntry.IsVisible);
         model.Slot.LiveComparison.UpdateLive(rows);
         Assert.Equal("Bellsprout", advisor.Recommendation.Text);
@@ -378,12 +463,14 @@ public sealed class DesktopSmokeTests
         var layout = window.Deck.Layout;
         controls[other.Slot - 1].RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent) { Handled = true });
         Assert.Same(other, model.Selected);
+        Assert.Equal(other.DisplayName, advisor.AccountName.Text);
         Assert.True(other.IsSelected);
         Assert.True(model.Slot.Live);
         Assert.Equal(layout, window.Deck.Layout);
         Assert.Empty(model.Slot.LiveComparison.Rows);
         controls[slot.Slot - 1].RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent) { Handled = true });
         Assert.Same(slot, model.Selected);
+        Assert.Equal(slot.DisplayName, advisor.AccountName.Text);
         Assert.Equal("Bellsprout", advisor.Recommendation.Text);
         advisor.EstimateTab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.False(model.Slot.Live);
@@ -509,8 +596,9 @@ public sealed class DesktopSmokeTests
         Assert.Null(store.Hunts.Load(1));
         Click(advisor.SaveButton);
         Assert.Equal(2, store.Hunts.Load(1)!.Length);
-        advisor.Slots.SelectedIndex = 1;
-        Assert.Empty(model.Slot.Selected.Comparison.Ranking);
+        Assert.Null(advisor.FindName("Slots"));
+        Assert.Equal(model.Selected.DisplayName, advisor.AccountName.Text);
+        Assert.Equal("Absol", advisor.Recommendation.Text);
         Assert.Equal(1, window.Deck.Settings.LastActive);
         Assert.All(window.Panes, p => Assert.Null(p.BrowserHost.Child));
         Click(window.HuntButton);
