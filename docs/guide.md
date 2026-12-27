@@ -180,7 +180,7 @@ Proteja a pasta de dados e evite compartilhar perfis, arquivos de configuração
 | O assistente não mostra resultados. | Confirme a conta em foco, o Pokémon em campo e a aba **Do jogo**. Mantenha as duas janelas visíveis, escolha **Todos os mapas** e confira o objetivo e o filtro de nível. |
 | O catálogo aparece incompleto ou indisponível. | Mudanças no jogo podem afetar a leitura. Se o catálogo estiver indisponível, abra **Mapa → Lista** no jogo e passe o mouse sobre os alvos. O assistente compara as prévias visíveis com XP e ouro enquanto o mapa estiver aberto. Use **Reiniciar lista** ao mudar de Pokémon ou bônus. |
 | O calendário de votos não aparece. | Use **Foco**, selecione a conta e mantenha a janela do deck ativa. Se o jogo ainda não informou o prazo, abra o painel de votação no próprio jogo. |
-| Já tenho a pasta do aplicativo compilado. | Instale o [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/pt-br/download/dotnet/10.0) e o [WebView2 Evergreen Runtime](https://developer.microsoft.com/pt-br/microsoft-edge/webview2/). Mantenha os arquivos juntos e abra `pokeidle-deck.exe`. |
+| Baixei o ZIP e não encontrei o executável. | A opção **Code → Download ZIP** contém o código-fonte. Baixe [pokeidle-deck-win-x64.zip](https://github.com/douglasdhein/pokeidle-deck/releases/latest/download/pokeidle-deck-win-x64.zip), extraia tudo e abra `pokeidle-deck.exe`. O pacote inclui o .NET 10. |
 
 ## Desenvolvimento
 
@@ -194,7 +194,7 @@ O aplicativo usa **C#, WPF e .NET 10**. O SDK oficial do WebView2 é a única de
 
 Consulte também o [registro de validação](validation.md) e as [convenções de manutenção](../AGENTS.md).
 
-Depois de [compilar o projeto](../README.md#como-executar-no-windows), execute os comandos na raiz do repositório. Eles rodam os testes locais, verificam avisos de vulnerabilidades nas dependências e geram uma pasta de distribuição local, respectivamente.
+Depois de [compilar o projeto](../README.md#como-compilar-o-projeto), execute os comandos na raiz do repositório. Eles rodam os testes locais, verificam avisos de vulnerabilidades nas dependências e geram uma pasta de distribuição local, respectivamente.
 
 ```powershell
 dotnet test pokeidle-deck.slnx -c Release --no-build --no-restore
@@ -202,7 +202,7 @@ dotnet package list --project pokeidle-deck.slnx --include-transitive --vulnerab
 dotnet publish src/PokeIdleDeck/PokeIdleDeck.csproj -c Release -r win-x64 --self-contained false --no-restore -o artifacts/win-x64
 ```
 
-O último comando gera `artifacts\win-x64\pokeidle-deck.exe` e os arquivos de suporte. Essa compilação depende do .NET 10 Desktop Runtime x64 e do WebView2 Evergreen no computador de destino.
+O último comando gera `artifacts\win-x64\pokeidle-deck.exe` e os arquivos de suporte. Essa compilação local depende do [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/pt-br/download/dotnet/10.0) e do WebView2 Evergreen no computador de destino.
 
 <details>
 <summary>Teste opcional com o WebView2 e a página pública do jogo</summary>
