@@ -1,7 +1,9 @@
 <Window x:Class="PokeIdleDeck.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Deck settings" Style="{StaticResource Shell}" Height="580" Width="670"
+        xmlns:l="clr-namespace:PokeIdleDeck"
+        xmlns:models="clr-namespace:PokeIdleDeck.Models"
+        Title="{l:Tr SettingsTitle}" Language="{l:Tr LanguageTag}" Style="{StaticResource Shell}" Height="580" Width="670"
         ResizeMode="NoResize" WindowStyle="None" WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <Style x:Key="Heading" TargetType="TextBlock">
@@ -9,25 +11,53 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
+        <DataTemplate x:Key="ModeLabel">
+            <TextBlock>
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:LayoutMode.Grid}">
+                                <Setter Property="Text" Value="{l:Tr LayoutGrid}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:LayoutMode.Columns}">
+                                <Setter Property="Text" Value="{l:Tr LayoutColumns}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:LayoutMode.Focus}">
+                                <Setter Property="Text" Value="{l:Tr LayoutFocus}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:StartupMode.Restore}">
+                                <Setter Property="Text" Value="{l:Tr Restore}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:StartupMode.Selected}">
+                                <Setter Property="Text" Value="{l:Tr SettingsStartupSelected}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:StartupMode.Empty}">
+                                <Setter Property="Text" Value="{l:Tr SettingsStartupEmpty}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DataTemplate>
     </Window.Resources>
     <Border BorderBrush="#374356" BorderThickness="1" Padding="19,12,19,14">
         <DockPanel x:Name="Body">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14" Background="Transparent" MouseLeftButtonDown="DragTitle">
-                <Button Style="{StaticResource IconButton}" Content="&#xE711;" DockPanel.Dock="Right" IsCancel="True" ToolTip="Close settings"/>
+                <Button Style="{StaticResource IconButton}" Content="&#xE711;" DockPanel.Dock="Right" IsCancel="True" ToolTip="{l:Tr SettingsClose}"/>
                 <Image Source="{StaticResource Mark}" Width="22" Margin="0,0,10,0"/>
-                <TextBlock Text="Settings" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="{l:Tr SettingsHeading}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                <Button DockPanel.Dock="Right" Content="Done" IsCancel="True" Style="{StaticResource Primary}" Padding="20,7"/>
-                <TextBlock Text="Changes are saved locally." Style="{StaticResource Small}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="{l:Tr SettingsDone}" IsCancel="True" Style="{StaticResource Primary}" Padding="20,7"/>
+                <TextBlock Text="{l:Tr SettingsSaved}" Style="{StaticResource Small}" VerticalAlignment="Center"/>
             </DockPanel>
             <Border DockPanel.Dock="Left" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0"
                     Padding="0,0,12,0" Margin="0,0,16,0">
                 <StackPanel Width="115">
-                    <RadioButton x:Name="GeneralTab" GroupName="Sections" Content="General" Margin="0,0,0,5"/>
-                    <RadioButton x:Name="AccountsTab" GroupName="Sections" Content="Accounts" Margin="0,0,0,5"/>
+                    <RadioButton x:Name="GeneralTab" GroupName="Sections" Content="{l:Tr SettingsGeneral}" Margin="0,0,0,5"/>
+                    <RadioButton x:Name="AccountsTab" GroupName="Sections" Content="{l:Tr SettingsAccounts}" Margin="0,0,0,5"/>
                     <RadioButton x:Name="HuntTab" GroupName="Sections" Content="/hunt" Margin="0,0,0,5"/>
-                    <RadioButton x:Name="AboutTab" GroupName="Sections" Content="About"/>
+                    <RadioButton x:Name="AboutTab" GroupName="Sections" Content="{l:Tr SettingsAbout}"/>
                 </StackPanel>
             </Border>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -35,47 +65,51 @@
                     <StackPanel Visibility="{Binding IsChecked, ElementName=GeneralTab, Converter={StaticResource Visible}}">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Layout at launch" Style="{StaticResource Heading}"/>
-                                <ListBox x:Name="Layouts" SelectedItem="{Binding Settings.DefaultLayout}" AutomationProperties.Name="Default layout"/>
+                                <TextBlock Text="{l:Tr SettingsLayout}" Style="{StaticResource Heading}"/>
+                                <ListBox x:Name="Layouts" ItemTemplate="{StaticResource ModeLabel}"
+                                         SelectedItem="{Binding Settings.DefaultLayout}" AutomationProperties.Name="{l:Tr SettingsDefaultLayout}"/>
                                 <DockPanel Margin="0,18,0,0">
-                                    <TextBlock Text="Default zoom" VerticalAlignment="Center" Width="110"/>
+                                    <TextBlock Text="{l:Tr SettingsDefaultZoom}" VerticalAlignment="Center" Width="110"/>
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Settings.DefaultZoom, StringFormat={}{0}%}"
                                                TextAlignment="Right" Width="55" VerticalAlignment="Center"/>
-                                    <Slider Minimum="40" Maximum="200" TickFrequency="5" Value="{Binding Settings.DefaultZoom}" AutomationProperties.Name="Default zoom"/>
+                                    <Slider Minimum="40" Maximum="200" TickFrequency="5" Value="{Binding Settings.DefaultZoom}" AutomationProperties.Name="{l:Tr SettingsDefaultZoom}"/>
                                 </DockPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Accounts at launch" Style="{StaticResource Heading}"/>
-                                <ListBox x:Name="Startups" SelectedItem="{Binding Settings.Startup}" AutomationProperties.Name="Startup mode"/>
+                                <TextBlock Text="{l:Tr SettingsProfilesAtLaunch}" Style="{StaticResource Heading}"/>
+                                <ListBox x:Name="Startups" ItemTemplate="{StaticResource ModeLabel}"
+                                         SelectedItem="{Binding Settings.Startup}" AutomationProperties.Name="{l:Tr SettingsStartupMode}"/>
                                 <TextBlock Style="{StaticResource Small}" Margin="0,10,0,0"
-                                           Text="Restore reopens the last set of profiles. Selected opens only the slots you choose in Accounts. Empty starts with all slots closed."/>
+                                           Text="{l:Tr SettingsStartupHint}"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <CheckBox Content="Mute all accounts" IsChecked="{Binding Settings.MuteAll}"/>
-                                <CheckBox Content="Show performance monitor" IsChecked="{Binding Settings.ShowMonitor}" Margin="0,15,0,0"/>
+                                <CheckBox Content="{l:Tr MuteAll}" IsChecked="{Binding Settings.MuteAll}"/>
+                                <CheckBox Content="{l:Tr SettingsShowMonitor}" IsChecked="{Binding Settings.ShowMonitor}" Margin="0,15,0,0"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Style="{StaticResource Small}" Text="PokeIdle limits accounts per person and network. Link your accounts in the game and check the current rules at pokeidle.io/terms."/>
+                        <TextBlock Style="{StaticResource Small}" Text="{l:Tr SettingsRules}"/>
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsChecked, ElementName=AccountsTab, Converter={StaticResource Visible}}">
-                        <ListBox x:Name="Slots" ItemsSource="{Binding Accounts}" AutomationProperties.Name="Select account" Margin="0,0,0,10">
+                        <ListBox x:Name="Slots" ItemsSource="{Binding Accounts}" AutomationProperties.Name="{l:Tr SettingsSelectAccount}" Margin="0,0,0,10">
                             <ListBox.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding Slot, StringFormat='Slot {0}'}"/></DataTemplate>
+                                <DataTemplate>
+                                    <TextBlock><Run Text="{l:Tr SettingsSlot}"/>&#160;<Run Text="{Binding Slot, Mode=OneWay}"/></TextBlock>
+                                </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <StackPanel DataContext="{Binding SelectedItem, ElementName=Slots}">
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
                                     <DockPanel>
-                                        <TextBlock Text="Display name" Width="113" VerticalAlignment="Center"/>
-                                        <TextBox Text="{Binding Options.Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="24" AutomationProperties.Name="Display name"/>
+                                        <TextBlock Text="{l:Tr SettingsDisplayName}" Width="113" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding EditableName, UpdateSourceTrigger=PropertyChanged}" MaxLength="24" AutomationProperties.Name="{l:Tr SettingsDisplayName}"/>
                                     </DockPanel>
-                                    <CheckBox IsChecked="{Binding Options.OpenAtStartup}" Content="Open in Selected startup mode" Margin="0,15,0,0"/>
+                                    <CheckBox IsChecked="{Binding Options.OpenAtStartup}" Content="{l:Tr SettingsOpenAtStartup}" Margin="0,15,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}">
@@ -83,24 +117,24 @@
                                     <DockPanel>
                                         <TextBlock Text="Volume" Width="113" VerticalAlignment="Center"/>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Options.Volume, StringFormat={}{0}%}" VerticalAlignment="Center" TextAlignment="Right" Width="55"/>
-                                        <Slider Value="{Binding Options.Volume}" AutomationProperties.Name="Account volume"/>
+                                        <Slider Value="{Binding Options.Volume}" AutomationProperties.Name="{l:Tr Volume}"/>
                                     </DockPanel>
-                                    <CheckBox Margin="0,12" Content="Mute this account" IsChecked="{Binding Options.Muted}"/>
+                                    <CheckBox Margin="0,12" Content="{l:Tr SettingsMuteAccount}" IsChecked="{Binding Options.Muted}"/>
                                     <DockPanel>
                                         <TextBlock Text="Zoom" VerticalAlignment="Center"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Button Click="ZoomOut" Content="−" Width="30"/>
+                                            <Button Click="ZoomOut" Content="−" Width="30" ToolTip="{l:Tr ZoomOut}" AutomationProperties.Name="{l:Tr ZoomOut}"/>
                                             <TextBlock Text="{Binding Zoom, StringFormat={}{0}%}" Width="48" VerticalAlignment="Center" TextAlignment="Center"/>
-                                            <Button Click="ZoomIn" Content="+" Width="30"/>
-                                            <Button Click="DefaultZoom" Content="Use default" Foreground="{StaticResource AccentBrush}"/>
+                                            <Button Click="ZoomIn" Content="+" Width="30" ToolTip="{l:Tr ZoomIn}" AutomationProperties.Name="{l:Tr ZoomIn}"/>
+                                            <Button Click="DefaultZoom" Content="{l:Tr SettingsUseDefault}" Foreground="{StaticResource AccentBrush}"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Small}" Text="Clearing this profile signs you out and removes local browsing data. Your game account and deck preferences stay intact."/>
-                                    <Button Click="ClearData" Margin="0,10,0,0" Content="Clear local data…" HorizontalAlignment="Left"
+                                    <TextBlock Style="{StaticResource Small}" Text="{l:Tr SettingsClearHint}"/>
+                                    <Button Click="ClearData" Margin="0,10,0,0" Content="{l:Tr SettingsClearData}" HorizontalAlignment="Left"
                                             Foreground="{StaticResource DangerBrush}" BorderBrush="#663F45"/>
                                 </StackPanel>
                             </Border>
@@ -110,16 +144,16 @@
                     <StackPanel Visibility="{Binding IsChecked, ElementName=HuntTab, Converter={StaticResource Visible}}">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="/hunt for PokeIdle" Style="{StaticResource Heading}"/>
-                                <TextBlock Text="Blocked  ·  No version installed" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{l:Tr SettingsHuntTitle}" Style="{StaticResource Heading}"/>
+                                <TextBlock Text="{l:Tr SettingsHuntBlocked}" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold"/>
                                 <TextBlock Style="{StaticResource Small}" Margin="0,9,0,0"
-                                    Text="Version 1.0.33 can send gameplay measurements to an external service. The deck keeps extensions disabled. Use Hunts on the toolbar for independent, local recommendations."/>
+                                    Text="{l:Tr SettingsHuntNotice}"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Saved preferences only" Style="{StaticResource Heading}"/>
-                                <CheckBox Content="Remember interest in /hunt for selected accounts" IsChecked="{Binding Settings.HuntRequested}"/>
+                                <TextBlock Text="{l:Tr SettingsHuntPreferences}" Style="{StaticResource Heading}"/>
+                                <CheckBox Content="{l:Tr SettingsHuntInterest}" IsChecked="{Binding Settings.HuntRequested}"/>
                                 <ItemsControl ItemsSource="{Binding Accounts}" Margin="15,6,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -129,7 +163,7 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
-                        <TextBlock Style="{StaticResource Small}" Text="These preferences never install or run code. Any future activation will require review and a new confirmation. See docs/hunt-review.md."/>
+                        <TextBlock Style="{StaticResource Small}" Text="{l:Tr SettingsHuntReview}"/>
                     </StackPanel>
                     <StackPanel Visibility="{Binding IsChecked, ElementName=AboutTab, Converter={StaticResource Visible}}">
                         <Border Style="{StaticResource Card}">
@@ -137,19 +171,19 @@
                                 <Image Source="{StaticResource Mark}" Width="37" HorizontalAlignment="Left" Margin="0,0,0,12"/>
                                 <TextBlock Text="pokeidle-deck" FontSize="22" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="VersionLabel" Style="{StaticResource Small}" Margin="0,5,0,13"/>
-                                <TextBlock Text="An independent desktop workspace for up to four PokeIdle profiles. This project is not affiliated with the game or the /hunt publisher."
+                                <TextBlock Text="{l:Tr SettingsDescription}"
                                            TextWrapping="Wrap" LineHeight="19"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Local profiles" Style="{StaticResource Heading}"/>
+                                <TextBlock Text="{l:Tr SettingsLocalProfiles}" Style="{StaticResource Heading}"/>
                                 <TextBlock Text="%LOCALAPPDATA%\pokeidle-deck" Foreground="{StaticResource AccentBrush}"/>
                                 <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
-                                           Text="Sign in directly on pokeidle.io. External logins and pop-ups are blocked. The deck does not read your credentials or session data."/>
+                                           Text="{l:Tr SettingsPrivacy}"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Style="{StaticResource Small}" Text="F11 toggles full screen. Click an account name in a pane to edit its preferences. Click the zoom percentage to follow the global default."/>
+                        <TextBlock Style="{StaticResource Small}" Text="{l:Tr SettingsShortcuts}"/>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>

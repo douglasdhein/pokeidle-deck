@@ -3,6 +3,8 @@ using System.Text.Json;
 
 namespace PokeIdleDeck.Services;
 
+internal enum HuntUnavailable { Loading, NoPokemon, MissingModule, WaitingForRules, Unsupported }
+
 // In this client the hunt catalogue is module-local. Use a transient, in-process Runtime
 // handle to the active card's module. No debugger, subscriptions, remote port or page hooks.
 // Only inspect the handler and scope *list* metadata. Never enumerate a scope or the player.
@@ -25,10 +27,10 @@ internal static class HuntReader
     }
 
     internal static async Task<HuntSnapshot?> ReadAsync(Func<string, string, Task<string>> call, Func<bool> current,
-        Action<string>? onUnavailable = null)
+        Action<HuntUnavailable>? onUnavailable = null)
     {
         if (!current()) return null;
-        var reason = "Waiting for an active Pokémon in the focused game.";
+        var reason = HuntUnavailable.NoPokemon;
         var complete = false;
         var group = "hunt-" + Guid.NewGuid().ToString("N");
         async Task<JsonElement> Request(string method, object options)
@@ -51,7 +53,7 @@ internal static class HuntReader
                 !handler.TryGetProperty("type", out var type) || type.GetString() != "function" ||
                 !handler.TryGetProperty("objectId", out var functionId)) return null;
 
-            reason = "Active card detected. The game module is unavailable in this version.";
+            reason = HuntUnavailable.MissingModule;
             var metadata = await Request("getProperties", new
             {
                 objectId = functionId.GetString(), ownProperties = true, generatePreview = false
@@ -67,7 +69,7 @@ internal static class HuntReader
             var module = Reference(entries, "description", "Module");
             if (module == null) return null;
 
-            reason = "Active card detected. Waiting for hunt data and combat rules.";
+            reason = HuntUnavailable.WaitingForRules;
             var response = await Request("callFunctionOn", new
             {
                 objectId = module, functionDeclaration = Project,
@@ -77,7 +79,7 @@ internal static class HuntReader
                 !response.TryGetProperty("result", out var result) ||
                 !result.TryGetProperty("value", out var projection) ||
                 projection.ValueKind != JsonValueKind.Object) return null;
-            reason = "The hunt catalogue format is unsupported. No recommendation was calculated.";
+            reason = HuntUnavailable.Unsupported;
             var raw = projection.GetRawText();
             var snapshot = await Task.Run(() => HuntProjection.Parse(raw));
             complete = snapshot != null;

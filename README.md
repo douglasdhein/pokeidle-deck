@@ -2,7 +2,7 @@
 
 O **pokeidle-deck** é um aplicativo para Windows que reúne até **quatro perfis independentes do [PokeIdle](https://pokeidle.io/app)** em uma única janela. Você pode acompanhar as contas lado a lado, ampliar uma delas sem fechar as outras e controlar o som e o zoom de cada painel.
 
-O **Hunt Advisor** identifica o Pokémon em campo na conta em foco e compara os locais de caça disponíveis. Você escolhe se quer priorizar experiência, ouro, encontros com Pokémon shiny ou um equilíbrio entre experiência e ouro. O cálculo é local e você decide onde caçar.
+O **Assistente de caça** (Hunt Advisor) identifica o Pokémon em campo na conta em foco e compara os locais de caça disponíveis. Você escolhe se quer priorizar experiência, ouro, encontros com Pokémon shiny ou um equilíbrio entre experiência e ouro. O cálculo é local e você decide onde caçar.
 
 [Como executar](#como-executar) · [Contas e janela](#contas-e-janela) · [Recomendações de caça](#recomendações-de-caça) · [Desempenho](#desempenho) · [Dados locais](#dados-locais) · [Solução de problemas](#solução-de-problemas) · [Desenvolvimento](#desenvolvimento)
 
@@ -61,32 +61,34 @@ Na primeira execução, o perfil 1 abre a página do PokeIdle em modo de grade, 
 
 ## Contas e janela
 
-Os nomes dos botões aparecem em inglês na interface. Cada posição numerada mantém seu próprio perfil de navegação, com sessão e preferências separadas. Fechar o painel preserva o perfil. A duração do login depende do jogo.
+Para mudar o idioma, clique no botão com o globo e a sigla **PT** ou **EN**, ao lado de **Caças** (Hunts) na barra superior. Escolha **Português (Brasil)**, o idioma padrão, ou **English**. A mudança é imediata, inclusive no Assistente de caça, e o deck salva a preferência neste computador. O site do PokeIdle mantém sua própria configuração de idioma.
+
+Cada posição numerada mantém seu próprio perfil de navegação, com sessão e preferências separadas. Fechar o painel preserva o perfil. A duração do login depende do jogo.
 
 ### Modos de visualização
 
 | Modo | Como os painéis ficam organizados |
 | --- | --- |
-| Grade (**Grid**) | Distribui os perfis em até duas linhas e duas colunas. Com dois perfis e a janela na vertical, um fica acima do outro. Com três, o terceiro ocupa toda a linha inferior. |
-| Colunas (**Columns**) | Coloca todos os perfis abertos lado a lado. |
-| Foco (**Focus**) | Exibe uma conta por vez. Clique em outro perfil na barra superior para alternar. Os demais continuam abertos em segundo plano. |
+| **Grade** (Grid) | Distribui os perfis em até duas linhas e duas colunas. Com dois perfis e a janela na vertical, um fica acima do outro. Com três, o terceiro ocupa toda a linha inferior. |
+| **Colunas** (Columns) | Coloca todos os perfis abertos lado a lado. |
+| **Foco** (Focus) | Exibe uma conta por vez. Clique em outro perfil na barra superior para alternar. Os demais continuam abertos em segundo plano. |
 
 Trocar de modo mantém as páginas carregadas. O navegador pode reduzir a atividade de páginas em segundo plano.
 
-- **Estado do perfil** — o sinal de **+** indica um perfil fechado. O ponto âmbar indica carregamento, o ponto vermelho suave indica que a página carregou e o triângulo sinaliza uma falha. Passe o mouse sobre o perfil para ver o estado. O indicador **Ready** confirma o carregamento da página, sem verificar o login.
-- **Controles do painel** — clique no nome da conta para editar o apelido local, de até 24 caracteres. A barra também permite recarregar a página, colocar a conta em foco e fechar o painel. Em janelas estreitas, acesse os ajustes pela engrenagem em **Settings → Accounts**.
-- **Zoom** — use **−** e **+** para ajustar de 40% a 200%, em passos de 5 pontos percentuais. Clique na porcentagem ou em **Use default** para voltar a seguir o valor geral.
+- **Estado do perfil** — o sinal de **+** indica um perfil fechado. O ponto âmbar indica carregamento, o ponto vermelho suave indica que a página carregou e o triângulo sinaliza uma falha. Passe o mouse sobre o perfil para ver o estado. O indicador **Pronto** (Ready) confirma o carregamento da página, sem verificar o login.
+- **Controles do painel** — clique no nome da conta para editar o apelido local, de até 24 caracteres. A barra também permite recarregar a página, colocar a conta em foco e fechar o painel. Em janelas estreitas, acesse os ajustes pela engrenagem em **Configurações → Perfis** (Settings → Accounts).
+- **Zoom** — use **−** e **+** para ajustar de 40% a 200%, em passos de 5 pontos percentuais. Clique na porcentagem ou em **Usar padrão** para voltar a seguir o valor geral.
 - **Áudio** — ajuste o volume de cada conta de 0% a 100% ou silencie apenas aquele painel. O botão de som da barra superior silencia todas as contas e preserva os ajustes individuais. O volume principal do Windows permanece igual. Alguns dispositivos ou sessões de áudio compartilhadas podem limitar o ajuste individual.
 
 ### Inicialização e tamanho da janela
 
-Em **Settings → General**, escolha o modo de visualização inicial, o zoom padrão, o som geral e a exibição do monitor de desempenho. Trocar a visualização pela barra superior vale para a sessão atual. Em **Accounts at launch**, escolha quais perfis abrir na próxima execução.
+Em **Configurações → Geral**, escolha o modo de visualização inicial, o zoom padrão, o som geral e a exibição do monitor de desempenho. Trocar a visualização pela barra superior vale para a sessão atual. Em **Perfis ao iniciar**, escolha quais perfis abrir na próxima execução.
 
 | Opção | Efeito |
 | --- | --- |
-| Restaurar (**Restore**) | Reabre os perfis que estavam abertos ao sair. |
-| Selecionar (**Selected**) | Abre os perfis marcados em **Settings → Accounts → Open in Selected startup mode**. |
-| Iniciar vazio (**Empty**) | Abre a janela com todos os perfis fechados. |
+| **Restaurar** (Restore) | Reabre os perfis que estavam abertos ao sair. |
+| **Selecionados** (Selected) | Abre os perfis marcados em **Configurações → Perfis → Abrir no modo Selecionados**. |
+| **Vazio** (Empty) | Abre a janela com todos os perfis fechados. |
 
 Dê um clique duplo na barra de título para maximizar ou restaurar a janela. Use **F11** ou o ícone de setas diagonais para alternar a tela cheia. Nesse modo, a barra principal fica oculta e o seletor de perfis continua acessível. **Esc** também sai da tela cheia.
 
@@ -97,20 +99,20 @@ Ao fechar o deck, ele guarda a posição, o tamanho e o modo da janela. Se você
 ### Como encontrar a melhor caça para a conta em foco
 
 1. Selecione a conta no deck e deixe o Pokémon desejado em campo. Você pode manter o mapa fechado.
-2. Clique em **Hunts**. A aba **From game** usa os dados de combate e o catálogo já carregados pelo jogo. Confira no cabeçalho a conta, o Pokémon, o nível dele e o nível do treinador.
-3. Escolha um objetivo na tabela abaixo. Use **All maps** para comparar regiões ou selecione um mapa. Cada botão mostra o melhor resultado da região para o objetivo escolhido.
+2. Clique em **Caças**. A aba **Do jogo** (From game) usa os dados de combate e o catálogo já carregados pelo jogo. Confira no cabeçalho a conta, o Pokémon, o nível dele e o nível do treinador.
+3. Escolha um objetivo na tabela abaixo. Use **Todos os mapas** para comparar regiões ou selecione um mapa. Cada botão mostra o melhor resultado da região para o objetivo escolhido.
 4. Confira a recomendação em destaque e a lista ordenada. Quando há mais de uma opção, o painel indica a vantagem sobre a segunda colocada ou sinaliza o empate. Ao decidir onde caçar, inicie a caça no jogo.
 
 | Objetivo | O que o painel prioriza |
 | --- | --- |
 | Experiência (**XP / h**) | Experiência que o Pokémon em campo pode ganhar por hora. |
-| Ouro (**Gold / h**) | Quantidade de ouro estimada por hora. |
+| **Ouro / h** (Gold / h) | Quantidade de ouro estimada por hora. |
 | Shiny (**Shiny / h**) | Encontros esperados por hora com base na chance básica por abate elegível. |
-| Equilíbrio (**Balanced**) | Média do desempenho relativo em XP e ouro. Se uma caça rende 100% do melhor XP e 80% do melhor ouro, recebe 90 pontos. |
+| **Equilíbrio** (Balanced) | Média do desempenho relativo em XP e ouro. Se uma caça rende 100% do melhor XP e 80% do melhor ouro, recebe 90 pontos. |
 
-O filtro **Unlocked only** começa ativado e considera o nível do treinador. Desmarque-o para planejar caças de níveis superiores. Por exemplo, para comparar o ganho de ouro nas áreas já liberadas de Johto, escolha **Gold / h**, clique em **Johto** e mantenha o filtro ativo.
+O filtro **Só liberadas** (Unlocked only) começa ativado e considera o nível do treinador. Desmarque-o para planejar caças de níveis superiores. Por exemplo, para comparar o ganho de ouro nas áreas já liberadas de Johto, escolha **Ouro / h**, clique em **Johto** e mantenha o filtro ativo.
 
-A lista acompanha a conta selecionada em **Grid**, **Columns** e **Focus**. Para trocar de conta, use a janela principal. Ao trocar o Pokémon em campo, aguarde a atualização automática, que ocorre em geral a cada três segundos. A leitura exige que o painel do jogo e o assistente estejam visíveis, com uma das duas janelas ativa. Fechar o assistente ou recarregar a página descarta os resultados automáticos.
+A lista acompanha a conta selecionada em **Grade**, **Colunas** e **Foco**. Para trocar de conta, use a janela principal. Ao trocar o Pokémon em campo, aguarde a atualização automática, que ocorre em geral a cada três segundos. A leitura exige que o painel do jogo e o assistente estejam visíveis, com uma das duas janelas ativa. Fechar o assistente ou recarregar a página descarta os resultados automáticos.
 
 ### Como interpretar a lista
 
@@ -134,32 +136,32 @@ As [notas da comunidade sobre combate](https://github.com/PatrickKenji/BookIdle-
 
 ### Comparações manuais e registros de partidas
 
-Para comparar resultados próprios, escolha **Estimates** ou **Recorded runs**. As duas listas funcionam sem conexão e ficam separadas. A leitura automática pausa durante o uso dessas abas. Para retomá-la, clique em **From game** ou em **Hunts** na barra principal.
+Para comparar resultados próprios, escolha **Estimativas** ou **Partidas**. As duas listas funcionam sem conexão e ficam separadas. A leitura automática pausa durante o uso dessas abas. Para retomá-la, clique em **Do jogo** ou em **Caças** na barra principal.
 
 | Aba | O que informar | Como o deck compara |
 | --- | --- | --- |
-| Estimativas (**Estimates**) | Nome do alvo, XP por hora e ouro por hora. | Uma nova estimativa substitui a anterior para o mesmo alvo e mapa. |
-| Partidas registradas (**Recorded runs**) | Nome do alvo, minutos jogados, XP total e ouro total. | Para o mesmo alvo e mapa, soma os ganhos e divide pelo tempo total em horas. O filtro **Zero deaths** exige zero mortes informado em todas as partidas. |
+| **Estimativas** (Estimates) | Nome do alvo, XP por hora e ouro por hora. | Uma nova estimativa substitui a anterior para o mesmo alvo e mapa. |
+| **Partidas** (Recorded runs) | Nome do alvo, minutos jogados, XP total e ouro total. | Para o mesmo alvo e mapa, soma os ganhos e divide pelo tempo total em horas. O filtro **Sem mortes** exige que todas as partidas tenham zero mortes registradas. |
 
 Use o **lápis** para renomear a configuração, o **+** para criar outra e a **lixeira** para excluir uma configuração e suas duas listas. Separe os resultados por Pokémon, nível ou conjunto de bônus. Se mudar de conta com um formulário aberto, a edição permanece vinculada à conta de origem até você concluir ou cancelar.
 
-- **Add hunt** permite incluir uma caça. Os campos de mapa, abates, risco, shinies e mortes são opcionais, conforme a aba. Há atalhos para Kanto, Outland, Johto, Hoenn e Sinnoh. Você também pode digitar o nome de outro mapa.
-- **Entries** mostra os registros e permite remover um por vez. **Show ranking** retorna à classificação. **Clear list** limpa a lista da aba atual em todos os mapas daquela configuração, após confirmação.
-- **Save slot** grava todas as configurações e os registros manuais daquele perfil no computador. Sem salvar, você pode fechar o assistente e continuar a comparação até encerrar o deck. Salve novamente após alterações ou exclusões. Os rascunhos e as recomendações automáticas ficam fora do arquivo. Cada perfil aceita até 24 configurações, com até 200 registros por lista.
+- Use **Adicionar caça** para incluir um registro. Os campos de mapa, abates, risco, shinies e mortes são opcionais, conforme a aba. Há atalhos para Kanto, Outland, Johto, Hoenn e Sinnoh. Você também pode digitar o nome de outro mapa.
+- Clique em **Registros** para consultar os dados ou remover um registro por vez. Use **Classificação** para voltar à comparação e **Limpar lista** para apagar, após confirmação, os registros da aba atual em todos os mapas daquela configuração.
+- **Salvar perfil** grava todas as configurações e os registros manuais daquele perfil no computador. Sem salvar, você pode fechar o assistente e continuar a comparação até encerrar o deck. Salve novamente após alterações ou exclusões. Os rascunhos e as recomendações automáticas ficam fora do arquivo. Cada perfil aceita até 24 configurações, com até 200 registros por lista.
 
 <details>
 <summary>Como inserir várias caças de uma vez</summary>
 
-Em **Add hunt**, marque **Batch** e cole uma linha por caça, sem cabeçalho. Separe os campos por ponto e vírgula ou tabulação. Os exemplos usam dados fictícios.
+Em **Adicionar caça**, marque **Em lote** e cole uma linha por caça, sem cabeçalho. Separe os campos por ponto e vírgula ou tabulação. Os exemplos usam dados fictícios.
 
-**Estimativas por hora** seguem a ordem `Alvo;Mapa;XP/h;Ouro/h;Abates/h;Risco;Shiny/h`. Use cada combinação de alvo e mapa uma única vez por lote.
+**Estimativas por hora** seguem a ordem `Caça;Mapa;XP/h;Ouro/h;Abates/h;Risco;Shiny/h`. Use cada combinação de alvo e mapa uma única vez por lote.
 
 ```text
 Bellsprout;Kanto;120K;40K;300;5%;1/1000
 Caterpie;Kanto;105K;52K;340;3%;0,34
 ```
 
-**Partidas registradas** seguem a ordem `Alvo;Mapa;Minutos;XP;Ouro;Abates;Risco;Shinies;Mortes`. A última coluna é opcional.
+**Partidas registradas** seguem a ordem `Caça;Mapa;Minutos;XP;Ouro;Abates;Risco;Shinies;Mortes`. A última coluna é opcional.
 
 ```text
 Bellsprout;Kanto;30;60K;20K;150;5%;0;0
@@ -183,15 +185,15 @@ O pacote opcional de desenvolvimento `artifacts/HuntPortraits.zip`, preparado a 
 
 ## Desempenho
 
-Clique em **Performance** no rodapé para expandir os gráficos dos últimos 60 segundos. O painel atualiza as medições aproximadamente uma vez por segundo e mantém o histórico em memória. Para ocultá-lo, desmarque **Settings → General → Show performance monitor**.
+Clique em **Desempenho** (Performance) no rodapé para expandir os gráficos dos últimos 60 segundos. O painel atualiza as medições aproximadamente uma vez por segundo e mantém o histórico em memória. Para ocultá-lo, desmarque **Configurações → Geral → Exibir monitor de desempenho**.
 
 | Indicador | O que mostra |
 | --- | --- |
-| **Deck CPU** | Parcela da capacidade total de processamento usada pelo deck e pelos processos associados do WebView2. O valor aparece a partir da segunda amostra. |
+| **CPU do deck** | Parcela da capacidade total de processamento usada pelo deck e pelos processos associados do WebView2. O valor aparece a partir da segunda amostra. |
 | **RAM** | Memória estimada do conjunto de processos. Páginas de memória compartilhadas podem entrar na soma mais de uma vez. |
-| **Active** | Perfis abertos, inclusive em segundo plano, independentemente do estado do login. |
-| **Processes** | Aplicativo e processos associados do navegador que puderam ser medidos. |
-| **Uptime** | Tempo desde o início da execução atual. |
+| **Ativos** | Perfis abertos, inclusive em segundo plano, independentemente do estado do login. |
+| **Processos** | Aplicativo e processos associados do navegador que puderam ser medidos. |
+| **Tempo** | Tempo desde o início da execução atual. |
 
 A visão expandida compara CPU e RAM do deck com as do Windows e mostra a memória física total, em uso e disponível. O consumo é agregado para todos os perfis. Em sistemas com mais de 64 processadores lógicos, o painel omite a leitura de CPU do sistema.
 
@@ -201,20 +203,20 @@ Cole `%LOCALAPPDATA%\pokeidle-deck` na barra de endereços do Explorador de Arqu
 
 | Arquivo ou pasta | Conteúdo |
 | --- | --- |
-| `settings.json` | Preferências gerais e por perfil, apelidos, contas abertas, posição, tamanho e modo da janela. |
+| `settings.json` | Idioma do aplicativo, preferências gerais e por perfil, apelidos, contas abertas, posição, tamanho e modo da janela. |
 | `Profiles\Slot-1` a `Profiles\Slot-4` | Dados de navegação gerenciados pelo WebView2. Renomear um perfil mantém a mesma pasta. |
-| `Hunts\Slot-1.json` a `Hunts\Slot-4.json` | Comparações manuais gravadas com **Save slot**. |
+| `Hunts\Slot-1.json` a `Hunts\Slot-4.json` | Comparações manuais gravadas com **Salvar perfil**. |
 | `deck.lock` | Controle de uso da pasta enquanto o aplicativo está aberto. |
 
-**Para limpar um perfil**, abra **Settings → Accounts**, selecione a posição e confirme **Clear local data**. O deck fecha o painel e limpa os dados de navegação, incluindo cookies e armazenamento do site. A conta no jogo, as preferências e o arquivo de caças são preservados.
+**Para limpar um perfil**, abra **Configurações → Perfis**, selecione a posição e confirme **Limpar dados locais…**. O deck fecha o painel e limpa os dados de navegação, incluindo cookies e armazenamento do site. A conta no jogo, as preferências e o arquivo de caças são preservados.
 
-**Para apagar as comparações salvas**, use **Delete saved file** no Hunt Advisor e confirme. Os registros daquela sessão continuam disponíveis na memória até você sair do deck.
+**Para apagar as comparações salvas**, use **Excluir arquivo salvo** no Assistente de caça e confirme. Os registros daquela sessão continuam disponíveis na memória até você sair do deck.
 
 ### Privacidade e extensão /hunt
 
-O deck abre o jogo pelo WebView2. Ele não tem servidor próprio nem telemetria. O Hunt Advisor faz os cálculos no computador. A leitura se limita aos dados de caça da conta em foco, como Pokémon ativo, atributos, golpes, nível, bônus, catálogo e regras de combate. O assistente não lê senhas, chat, cookies ou tráfego, não envia os resultados a servidores externos e não executa ações no jogo. O próprio PokeIdle continua se comunicando com seus servidores.
+O deck abre o jogo pelo WebView2. Ele não tem servidor próprio nem telemetria. O Assistente de caça faz os cálculos no computador. A leitura se limita aos dados de caça da conta em foco, como Pokémon ativo, atributos, golpes, nível, bônus, catálogo e regras de combate. O assistente não lê senhas, chat, cookies ou tráfego, não envia os resultados a servidores externos e não executa ações no jogo. O próprio PokeIdle continua se comunicando com seus servidores.
 
-A extensão de terceiros **/hunt** permanece bloqueada. As opções em **Settings → /hunt** apenas registram uma preferência local. O botão **Hunts** funciona de forma independente. A [análise da extensão](docs/hunt-review.md) documenta o envio de medições de jogo identificado no código da versão 1.0.33.
+A extensão de terceiros **/hunt** permanece bloqueada. As opções em **Configurações → /hunt** apenas registram uma preferência local. O botão **Caças** funciona de forma independente. A [análise da extensão](docs/hunt-review.md) documenta o envio de medições de jogo identificado no código da versão 1.0.33.
 
 Proteja a pasta de dados e evite compartilhar perfis, arquivos de configuração ou imagens com dados da conta. Consulte os [detalhes de segurança e privacidade](SECURITY.md).
 
@@ -224,11 +226,11 @@ Proteja a pasta de dados e evite compartilhar perfis, arquivos de configuração
 | --- | --- |
 | O PowerShell não reconhece `dotnet` ou o projeto não compila. | Instale o SDK do .NET 10 x64, reabra o PowerShell e confira `dotnet --list-sdks`. Execute os comandos na pasta de `pokeidle-deck.slnx`. Feche o deck antes de recompilar. |
 | O deck avisa que já está aberto ou que a pasta está indisponível. | Procure a janela na barra de tarefas e confira se o usuário do Windows tem acesso à pasta de dados. |
-| O jogo não carrega. | Verifique a conexão e a instalação do WebView2 Evergreen. Use **Reload page** no painel. Em **Settings → About**, consulte as versões do aplicativo e do WebView2. |
+| O jogo não carrega. | Verifique a conexão e a instalação do WebView2 Evergreen. Use **Recarregar página** no painel. Em **Configurações → Sobre**, consulte as versões do aplicativo e do WebView2. |
 | O login externo não abre. | Use o formulário do próprio PokeIdle. O deck bloqueia navegação externa, janelas adicionais e downloads. |
 | O deck iniciou sem abrir nenhum perfil. | Confira o modo de inicialização. Se as preferências estiverem ilegíveis, o deck avisa e inicia com os perfis fechados, preservando os dados de navegação. |
-| O assistente não mostra resultados. | Confirme a conta em foco, o Pokémon em campo e a aba **From game**. Mantenha as duas janelas visíveis, escolha **All maps** e confira o objetivo e o filtro de nível. |
-| O catálogo aparece incompleto ou indisponível. | Mudanças no jogo podem afetar a leitura. Se o catálogo estiver indisponível, abra **Mapa → Lista** no jogo e passe o mouse sobre os alvos. O assistente compara as prévias visíveis com XP e ouro enquanto o mapa estiver aberto. Use **Reset list** ao mudar de Pokémon ou bônus. |
+| O assistente não mostra resultados. | Confirme a conta em foco, o Pokémon em campo e a aba **Do jogo**. Mantenha as duas janelas visíveis, escolha **Todos os mapas** e confira o objetivo e o filtro de nível. |
+| O catálogo aparece incompleto ou indisponível. | Mudanças no jogo podem afetar a leitura. Se o catálogo estiver indisponível, abra **Mapa → Lista** no jogo e passe o mouse sobre os alvos. O assistente compara as prévias visíveis com XP e ouro enquanto o mapa estiver aberto. Use **Reiniciar lista** ao mudar de Pokémon ou bônus. |
 
 ## Desenvolvimento
 

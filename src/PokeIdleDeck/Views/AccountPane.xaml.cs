@@ -33,7 +33,7 @@ public partial class AccountPane : UserControl
     private void FocusAccount(object sender, RoutedEventArgs e) => FocusRequested?.Invoke(Account);
     private void Edit(object sender, RoutedEventArgs e) => EditRequested?.Invoke(Account);
     private async void Reload(object sender, RoutedEventArgs e) => await Session.ReloadAsync();
-    private void Dismiss(object sender, RoutedEventArgs e) => Account.Notice = "";
+    private void Dismiss(object sender, RoutedEventArgs e) => Account.SetNotice(null);
 
     internal void CloseAccount(object sender, RoutedEventArgs e)
     {

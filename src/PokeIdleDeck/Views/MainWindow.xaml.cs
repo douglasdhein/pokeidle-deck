@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private readonly bool _recovered;
     private bool _sampling, _mixing, _closing, _canClose, _portrait, _changed;
     private Task _saving = Task.CompletedTask;
+    private Func<string>? _warning;
     internal DeckViewModel Deck { get; }
     internal AccountPane[] Panes { get; }
 
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
     {
         _store = store;
         Deck = new DeckViewModel(store.Load(out _recovered));
+        Ui.SetLanguage(Deck.Settings.Language);
         InitializeComponent();
         _fullscreen = new FullscreenController(this);
         SizeChanged += UpdateFramePadding;
@@ -85,7 +87,9 @@ public partial class MainWindow : Window
             }, DispatcherPriority.Loaded);
         }
         UpdateFramePadding(sender, e);
-        if (_recovered) Warn("Settings could not be read. Profiles remain on disk. Changes will save new preferences.");
+        if (_recovered) Warn(() => Ui.Choose(
+            "Não foi possível ler as configurações. Os perfis foram preservados. Suas alterações salvarão novas preferências.",
+            "Settings could not be read. Profiles remain on disk. Changes will save new preferences."));
         var opening = new List<Task>();
         foreach (var pane in Panes)
         {
@@ -114,7 +118,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            Warn("Some performance counters are unavailable.");
+            Warn(() => Ui.Choose("Alguns indicadores de desempenho estão indisponíveis.",
+                "Some performance counters are unavailable."));
         }
         finally { _sampling = false; }
     }
@@ -131,7 +136,8 @@ public partial class MainWindow : Window
                 .ToDictionary(g => g.Key, g => g.First().Session.Account.Options.Volume);
             if (levels.Count == 0) return;
             if (!await Task.Run(() => AudioMixer.Apply(levels)))
-                Warn("Windows could not apply every audio level. Account mute is still available.");
+                Warn(() => Ui.Choose("O Windows não conseguiu ajustar todos os volumes. Ainda é possível silenciar as contas.",
+                    "Windows could not apply every audio level. Account mute is still available."));
         }
         finally { _mixing = false; }
     }
@@ -149,13 +155,15 @@ public partial class MainWindow : Window
         try { await _store.SaveAsync(Deck.Settings); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Warn("Preferences could not be saved. Check access to the local app data folder.");
+            Warn(() => Ui.Choose("Não foi possível salvar as preferências. Verifique o acesso à pasta de dados do aplicativo.",
+                "Preferences could not be saved. Check access to the local app data folder."));
         }
     }
 
-    private void Warn(string message)
+    private void Warn(Func<string> message)
     {
-        Warning.Text = message;
+        _warning = message;
+        Warning.Text = message();
         Warning.Visibility = Visibility.Visible;
     }
 
@@ -267,6 +275,27 @@ public partial class MainWindow : Window
     }
 
     private void Settings(object sender, RoutedEventArgs e) => ShowSettings(SettingsPage.General);
+
+    private void OpenLanguageMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = LanguageButton.ContextMenu;
+        menu.PlacementTarget = LanguageButton;
+        menu.IsOpen = true;
+    }
+
+    private void ChooseLanguage(object sender, RoutedEventArgs e)
+    {
+        var language = (AppLanguage)((MenuItem)sender).Tag;
+        if (language == Deck.Settings.Language) return;
+        Ui.SetLanguage(language);
+        Deck.Settings.Language = language;
+        UpdateMaximizeButton();
+        if (_warning != null) Warning.Text = _warning();
+        Performance.RefreshLanguage();
+        _advisor?.RefreshLanguage();
+        _huntWindow?.RefreshLanguage();
+    }
+
     private void Hunt(object sender, RoutedEventArgs e)
     {
         if (_closing) return;
@@ -305,10 +334,15 @@ public partial class MainWindow : Window
     private void OnWindowStateChanged(object? sender, EventArgs e)
     {
         _fullscreen.RememberState();
-        var maximized = WindowState == WindowState.Maximized;
         UpdateFramePadding(sender, e);
+        UpdateMaximizeButton();
+    }
+
+    private void UpdateMaximizeButton()
+    {
+        var maximized = WindowState == WindowState.Maximized;
         MaxButton.Content = maximized ? "\uE923" : "\uE922";
-        MaxButton.ToolTip = maximized ? "Restore" : "Maximize";
+        MaxButton.ToolTip = maximized ? Ui.Text.Restore : Ui.Text.Maximize;
     }
 
     private void DragTitle(object sender, MouseButtonEventArgs e)

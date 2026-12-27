@@ -34,8 +34,8 @@ public partial class SettingsWindow : Window
 
         string runtime;
         try { runtime = CoreWebView2Environment.GetAvailableBrowserVersionString(); }
-        catch (Exception) { runtime = "unavailable"; }
-        VersionLabel.Text = $"Version {typeof(App).Assembly.GetName().Version?.ToString(3)}  ·  Windows x64  ·  WebView2 {runtime}";
+        catch (Exception) { runtime = Ui.Choose("indisponível", "unavailable"); }
+        VersionLabel.Text = $"{Ui.Choose("Versão", "Version")} {typeof(App).Assembly.GetName().Version?.ToString(3)}  ·  Windows x64  ·  WebView2 {runtime}";
     }
 
     private void ZoomIn(object sender, RoutedEventArgs e) => Selected?.ChangeZoom(5);
@@ -59,23 +59,27 @@ public partial class SettingsWindow : Window
     private async void ClearData(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } account) return;
-        var answer = MessageBox.Show(this,
-            $"Close slot {account.Slot} ({account.DisplayName}) and clear its cookies, cache and other browsing data?\n\nYou will need to sign in again. This cannot be undone.",
-            "Clear local data", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes) return;
+        var prompt = Ui.Choose(
+            $"Fechar o perfil {account.Slot} ({account.DisplayName}) e apagar cookies, cache e outros dados de navegação?\n\nVocê precisará entrar novamente. Essa ação é irreversível.",
+            $"Close slot {account.Slot} ({account.DisplayName}) and clear its cookies, cache and other browsing data?\n\nYou will need to sign in again. This cannot be undone.");
+        if (!DeckDialog.Confirm(this, prompt, Ui.Choose("Limpar dados locais", "Clear local data"))) return;
 
         _clearing = true;
         Body.IsEnabled = false;
         try
         {
             await _clear(account);
-            MessageBox.Show(this, $"Slot {account.Slot} is closed. Its local browsing data was cleared.",
-                "Profile cleared", MessageBoxButton.OK, MessageBoxImage.Information);
+            DeckDialog.ShowInfo(this, Ui.Choose(
+                $"O perfil {account.Slot} foi fechado e seus dados locais de navegação foram apagados.",
+                $"Slot {account.Slot} is closed. Its local browsing data was cleared."),
+                Ui.Choose("Dados do perfil apagados", "Profile cleared"));
         }
         catch (Exception)
         {
-            MessageBox.Show(this, "Could not confirm that all browsing data was cleared. Keep this profile closed and retry.",
-                "Clear failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            DeckDialog.ShowInfo(this, Ui.Choose(
+                "Não foi possível confirmar a remoção de todos os dados de navegação. Mantenha o perfil fechado e tente novamente.",
+                "Could not confirm that all browsing data was cleared. Keep this profile closed and retry."),
+                Ui.Choose("Falha ao limpar dados", "Clear failed"));
         }
         finally
         {

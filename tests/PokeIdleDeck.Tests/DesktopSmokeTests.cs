@@ -114,6 +114,18 @@ public sealed class DesktopSmokeTests
         window.Top = restored.Y;
     }
 
+    private static void ChangeLanguage(MainWindow window, AppLanguage language)
+    {
+        var menu = window.LanguageButton.ContextMenu;
+        var option = Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Tag, language));
+        option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        window.UpdateLayout();
+        Assert.Equal(language, window.Deck.Settings.Language);
+        Assert.True(option.IsChecked);
+        Assert.Single(menu.Items.OfType<MenuItem>(), item => item.IsChecked);
+        Assert.Equal(language == AppLanguage.Portuguese ? "Caças" : "Hunts", window.HuntLabel.Text);
+    }
+
     private static async Task CheckSavedWindowAsync(string directory)
     {
         var store = new SettingsStore(directory);
@@ -150,6 +162,35 @@ public sealed class DesktopSmokeTests
         var window = await Open();
         try
         {
+            Assert.Equal("Caças", window.HuntLabel.Text);
+            Assert.Equal("Conta 1", window.Deck.Accounts[0].DisplayName);
+            window.Deck.Accounts[1].Options.Name = "Equipe Sul";
+            window.Width = window.MinWidth;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            CaptureShell(window, "idioma-pt");
+            window.LanguageButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var menu = window.LanguageButton.ContextMenu;
+            Assert.True(menu.IsOpen);
+            Assert.Same(window.LanguageButton, menu.PlacementTarget);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            CaptureShell(menu, "language-menu");
+            menu.IsOpen = false;
+            var inspect = window.Dispatcher.InvokeAsync(() =>
+            {
+                var prompt = window.OwnedWindows.OfType<DeckDialog>().Single();
+                CaptureShell(prompt, "confirm-pt");
+                prompt.Close();
+                return (prompt.AcceptButton.Content, prompt.CancelButton.Content, prompt.CancelButton.IsDefault);
+            }, DispatcherPriority.ContextIdle);
+            Assert.False(DeckDialog.Confirm(window, "Limpar os dados deste perfil?", "Limpar dados locais"));
+            var (yes, no, safeDefault) = await inspect;
+            Assert.Equal("Sim", yes);
+            Assert.Equal("Não", no);
+            Assert.True(safeDefault);
+            ChangeLanguage(window, AppLanguage.English);
+            Assert.Equal("Account 1", window.Deck.Accounts[0].DisplayName);
+            Assert.Equal("Equipe Sul", window.Deck.Accounts[1].DisplayName);
+            CaptureShell(window, "idioma-en");
             window.Width = normal.Width;
             window.Height = normal.Height;
             window.Left = normal.Left;
@@ -160,11 +201,15 @@ public sealed class DesktopSmokeTests
 
             window = await Open();
             AssertNormal(window);
+            Assert.Equal(AppLanguage.English, window.Deck.Settings.Language);
+            Assert.Equal("Hunts", window.HuntLabel.Text);
+            ChangeLanguage(window, AppLanguage.Portuguese);
             window.WindowState = WindowState.Maximized;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await Close(window);
 
             window = await Open();
+            Assert.Equal(AppLanguage.Portuguese, window.Deck.Settings.Language);
             Assert.Equal(WindowState.Maximized, window.WindowState);
             Assert.True(window.Performance.IsVisible);
             window.MaxButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -496,7 +541,7 @@ public sealed class DesktopSmokeTests
             i < 7 ? 2000 : 100, 1_200_000_000m / (i + 1), 2_800_000m / (i + 1),
             696 - i % 500, i % 90 + 3, .02m, i < 511)).ToArray();
         model.Slot.LiveComparison.ReplaceLive(new("Charizard", 2466, 2466, targets.Length, targets));
-        model.Slot.LiveStatus = "Risk shows estimated HP used per fight. Unrated hunts appear last.";
+        model.Slot.SetLiveStatus(MainWindow.HuntRiskNote);
         advisor.UpdateLayout();
         Assert.Equal("Charizard", advisor.ActivePokemon.Text);
         Assert.Equal("Wormadam", advisor.Recommendation.Text);
@@ -505,6 +550,22 @@ public sealed class DesktopSmokeTests
         Assert.NotNull(advisor.RankingRows.ItemContainerGenerator.ContainerFromIndex(0));
         Assert.Null(advisor.RankingRows.ItemContainerGenerator.ContainerFromIndex(500));
         CaptureShell(advisor, "advisor-automatic");
+        Assert.Equal("1,2 bi", model.Slot.LiveComparison.Rows[0].XP);
+        ChangeLanguage(window, AppLanguage.English);
+        Assert.Equal("From game", advisor.LiveTab.Content);
+        Assert.Equal("1.2B", model.Slot.LiveComparison.Rows[0].XP);
+        Assert.Equal("All maps", model.Slot.LiveComparison.Maps[0].Label);
+        Assert.StartsWith("Risk", model.Slot.LiveStatus);
+        Assert.Equal("Ready", slot.StateLabel);
+        Assert.Same(controls[slot.Slot - 1], window.Panes[slot.Slot - 1].BrowserHost.Child);
+        CaptureShell(advisor, "advisor-automatic-en");
+        ChangeLanguage(window, AppLanguage.Portuguese);
+        Assert.Equal("Do jogo", advisor.LiveTab.Content);
+        Assert.Equal("Todos os mapas", model.Slot.LiveComparison.Maps[0].Label);
+        Assert.StartsWith("O risco", model.Slot.LiveStatus);
+        Assert.Equal("Pronto", slot.StateLabel);
+        Assert.Equal("Wormadam", advisor.Recommendation.Text);
+        Assert.Equal(511, advisor.RankingRows.Items.Count);
         advisor.UnlockedToggle.IsChecked = false;
         Assert.Equal(1049, advisor.RankingRows.Items.Count);
         advisor.Close();
@@ -532,6 +593,13 @@ public sealed class DesktopSmokeTests
         advisor.KillsBox.Text = "696";
         advisor.RiskBox.Text = "3%";
         advisor.ShiniesBox.Text = "1/4000";
+        ChangeLanguage(window, AppLanguage.English);
+        Assert.Equal("Estimates", advisor.EstimateTab.Content);
+        Assert.Equal("Wormadam", advisor.HuntName.Text);
+        Assert.Equal("Charizard  ·  Solo", model.Slot.Selected.Name);
+        ChangeLanguage(window, AppLanguage.Portuguese);
+        Assert.Equal("Estimativas", advisor.EstimateTab.Content);
+        Assert.Equal("1/4000", advisor.ShiniesBox.Text);
         CaptureShell(advisor, "advisor-form");
         Click(advisor.AddButton);
         Assert.False(advisor.EntryOverlay.IsVisible);
@@ -569,6 +637,11 @@ public sealed class DesktopSmokeTests
         Click(Assert.IsType<Button>(VisualTreeHelper.GetChild(map, 0)));
         Assert.Equal("Sinnoh", model.Slot.Selected.Comparison.SelectedMap);
         Assert.Equal(8, model.Slot.Selected.Comparison.Rows.Count);
+        ChangeLanguage(window, AppLanguage.English);
+        Assert.Equal("Sinnoh", model.Slot.Selected.Comparison.SelectedMap);
+        Assert.Equal("Mothim", advisor.Recommendation.Text);
+        ChangeLanguage(window, AppLanguage.Portuguese);
+        Assert.True(advisor.ShinyGoal.IsChecked);
         CaptureShell(advisor, "advisor-shiny");
         Select(advisor.RunTab);
         Assert.False(advisor.BatchToggle.IsChecked);
@@ -621,7 +694,7 @@ public sealed class DesktopSmokeTests
     }
 
     // Optional test-only rendering of WPF chrome. Native browser surfaces are not included.
-    private static void CaptureShell(Window window, string name)
+    private static void CaptureShell(FrameworkElement window, string name)
     {
         if (Environment.GetEnvironmentVariable("POKEIDLE_RENDER_TEST") != "1") return;
         window.UpdateLayout();

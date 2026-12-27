@@ -1,4 +1,3 @@
-using System.Globalization;
 using PokeIdleDeck.Models;
 using PokeIdleDeck.Services;
 
@@ -36,19 +35,27 @@ internal sealed class HuntComparisonViewModel : Observable
     public bool ShowMetrics => !PreviewOnly;
     public bool ShowXP => !HasSnapshot || !ByShiny;
     public bool ShowShiny => !IsLive || HasSnapshot && ByShiny;
-    public string ActivePokemon => _snapshot?.Pokemon ?? (HasEntries ? "Map previews" : "Active Pokémon");
-    public string ActiveLevels => _snapshot is { } s ? $"Lv. {s.Level}  ·  Trainer Lv. {s.TrainerLevel}" : "Read only";
+    public string ActivePokemon => _snapshot?.Pokemon ?? (HasEntries
+        ? Ui.Choose("Prévias do mapa", "Map previews") : Ui.Choose("Pokémon em campo", "Active Pokémon"));
+    public string ActiveLevels => _snapshot is { } s
+        ? Ui.Choose($"Nv. {s.Level.ToString("N0", Ui.Culture)}  ·  Treinador {s.TrainerLevel.ToString("N0", Ui.Culture)}",
+            $"Lv. {s.Level}  ·  Trainer Lv. {s.TrainerLevel}")
+        : Ui.Choose("Somente leitura", "Read only");
     public bool OnlyUnlocked
     {
         get => _onlyUnlocked;
         set { if (IsLive && Set(ref _onlyUnlocked, value)) Refresh(); }
     }
     public string RiskHint => IsLive
-        ? "Estimated incoming damage per fight as a percentage of max HP, capped at 100%. This does not estimate the chance of death."
-        : "Highest risk entered for this hunt. A dash means at least one value is missing.";
+        ? Ui.Choose("Porcentagem da vida máxima consumida por luta, até 100%. A chance de morrer depende de outros fatores.",
+            "Estimated incoming damage per fight as a percentage of max HP, capped at 100%. This does not estimate the chance of death.")
+        : Ui.Choose("Maior risco informado para esta caça. Um traço indica que falta pelo menos um valor.",
+            "Highest risk entered for this hunt. A dash means at least one value is missing.");
     public string ShinyHint => IsLive
-        ? "Base shiny chances per hour assuming one attempt per eligible kill, before boosts. This does not count catches."
-        : "Rank by shiny encounters per hour. Excludes unknown rates.";
+        ? Ui.Choose("Estimativa de encontros com shiny por hora, com uma tentativa por abate elegível, sem bônus ou garantia de captura.",
+            "Base shiny chances per hour assuming one attempt per eligible kill, before boosts. This does not count catches.")
+        : Ui.Choose("Ordena por encontros com shiny por hora. Exclui taxas desconhecidas.",
+            "Rank by shiny encounters per hour. Excludes unknown rates.");
     public string LiveSummary { get; private set; } = "";
     public bool Hourly { get; }
     public bool Observed => !Hourly;
@@ -63,16 +70,22 @@ internal sealed class HuntComparisonViewModel : Observable
     public string Deaths { get => _deaths; set => Set(ref _deaths, value); }
     public string Paste { get => _paste; set => Set(ref _paste, value); }
     public string Error { get => _error; private set => Set(ref _error, value); }
-    public string XPLabel => Hourly ? "XP / h" : "Total XP";
-    public string CoinsLabel => Hourly ? "Gold / h" : "Total gold";
-    public string KillsLabel => Hourly ? "Kills / h" : "Kills";
-    public string ShinyLabel => Hourly ? "Shiny / h or 1/N" : "Shinies";
-    public string Format => Hourly ? "Hunt;Map;XP/h;Gold/h;Kills/h;Risk;Shiny/h"
-        : "Hunt;Map;Minutes;XP;Gold;Kills;Risk;Shinies;Deaths";
+    public string XPLabel => Hourly ? "XP / h" : Ui.Choose("XP total", "Total XP");
+    private static string GoldRate => Ui.Choose("Ouro / h", "Gold / h");
+    private static string KillRate => Ui.Choose("Abates / h", "Kills / h");
+    public string CoinsLabel => Hourly ? GoldRate : Ui.Choose("Ouro total", "Total gold");
+    public string KillsLabel => Hourly ? KillRate : Ui.Choose("Abates", "Kills");
+    public string ShinyLabel => Hourly ? Ui.Choose("Shiny / h ou 1/N", "Shiny / h or 1/N") : "Shinies";
+    public string Format => Hourly
+        ? Ui.Choose("Caça;Mapa;XP/h;Ouro/h;Abates/h;Risco;Shiny/h", "Hunt;Map;XP/h;Gold/h;Kills/h;Risk;Shiny/h")
+        : Ui.Choose("Caça;Mapa;Minutos;XP;Ouro;Abates;Risco;Shinies;Mortes", "Hunt;Map;Minutes;XP;Gold;Kills;Risk;Shinies;Deaths");
     public string SourceHint => Hourly
-        ? "Enter shiny encounters per hour or a per-kill chance of 1/N with kills per hour. A new estimate replaces the same hunt on the same map."
-        : "Enter totals for one run. Repeats on the same map are combined by time. Leave unknown counts blank.";
-    public string AddLabel => Batch ? "Add rows" : Hourly ? "Add estimate" : "Add run";
+        ? Ui.Choose("Informe os shinies por hora ou a chance de 1/N junto dos abates por hora. Uma nova estimativa substitui a anterior na mesma caça e mapa.",
+            "Enter shiny encounters per hour or a per-kill chance of 1/N with kills per hour. A new estimate replaces the same hunt on the same map.")
+        : Ui.Choose("Informe os totais de uma partida. Repetições no mesmo mapa são ponderadas pela duração. Deixe em branco os dados desconhecidos.",
+            "Enter totals for one run. Repeats on the same map are combined by time. Leave unknown counts blank.");
+    public string AddLabel => Batch ? Ui.Choose("Adicionar linhas", "Add rows")
+        : Hourly ? Ui.Choose("Adicionar estimativa", "Add estimate") : Ui.Choose("Adicionar partida", "Add run");
     public bool Batch
     {
         get => _batch;
@@ -132,12 +145,13 @@ internal sealed class HuntComparisonViewModel : Observable
         }
     }
 
-    public string SwitchLabel => ShowEntries ? "Show ranking" : $"Entries ({Samples.Count})";
+    public string SwitchLabel => ShowEntries ? Ui.Choose("Classificação", "Show ranking")
+        : Ui.Choose($"Registros ({Samples.Count})", $"Entries ({Samples.Count})");
     public bool HasEntries => IsLive ? _visible.Count > 0 : Samples.Count > 0;
     public bool Empty => IsLive ? _liveRows.Count == 0 : !ShowEntries && Ranking.Count == 0;
     public string XPColumn => ShowEntries ? XPLabel : "XP / h";
-    public string CoinColumn => ShowEntries ? CoinsLabel : "Gold / h";
-    public string KillColumn => ShowEntries ? KillsLabel : "Kills / h";
+    public string CoinColumn => ShowEntries ? CoinsLabel : GoldRate;
+    public string KillColumn => ShowEntries ? KillsLabel : KillRate;
     public string ShinyColumn => ShowEntries && Observed ? "Shinies" : "Shiny / h";
     private decimal Metric(HuntResult result) => Goal switch
     {
@@ -149,17 +163,19 @@ internal sealed class HuntComparisonViewModel : Observable
     private bool Tied => Ranking.Count >= 2 && Metric(Ranking[0]) == Metric(Ranking[1]);
     public HuntResult? Leader => Tied ? null : Ranking.FirstOrDefault();
     public string LeaderMap => Leader is { } leader && HasSnapshot &&
-        !_visible[LiveKey(leader.Hunt, leader.Map)].Unlocked ? $"{leader.Map} · Locked" : Leader?.Map ?? "";
+        !_visible[LiveKey(leader.Hunt, leader.Map)].Unlocked
+            ? $"{leader.Map} · {Ui.Choose("Bloqueada", "Locked")}" : Leader?.Map ?? "";
     public string Title => Ranking.Count switch
     {
-        0 when HasSnapshot && Empty => "No matching hunts",
-        0 when HasSnapshot && ByShiny => "No eligible shiny targets",
-        0 when HasSnapshot => "No suitable hunt found",
-        0 when IsLive && ByShiny => "Shiny rates unavailable",
-        0 when IsLive => HasEntries ? "Waiting for rates" : "No hunts seen yet",
-        0 when HasEntries => "No matching hunts",
-        0 => "Compare your hunts",
-        _ when Tied => "Tied for first",
+        0 when HasSnapshot && Empty => Ui.Choose("Nenhuma caça com esses filtros", "No matching hunts"),
+        0 when HasSnapshot && ByShiny => Ui.Choose("Nenhum alvo elegível para shiny", "No eligible shiny targets"),
+        0 when HasSnapshot => Ui.Choose("Nenhuma caça recomendada", "No suitable hunt found"),
+        0 when IsLive && ByShiny => Ui.Choose("Taxas de shiny indisponíveis", "Shiny rates unavailable"),
+        0 when IsLive => HasEntries ? Ui.Choose("Aguardando taxas", "Waiting for rates")
+            : Ui.Choose("Nenhuma caça detectada", "No hunts seen yet"),
+        0 when HasEntries => Ui.Choose("Nenhuma caça com esses filtros", "No matching hunts"),
+        0 => Ui.Choose("Compare suas caças", "Compare your hunts"),
+        _ when Tied => Ui.Choose("Empate em primeiro lugar", "Tied for first"),
         _ => Ranking[0].Hunt
     };
 
@@ -170,25 +186,50 @@ internal sealed class HuntComparisonViewModel : Observable
             if (Ranking.Count == 0)
             {
                 if (HasSnapshot && Empty) return OnlyUnlocked && _visible.Count != 0
-                    ? "Turn off Unlocked only to include higher-level hunts."
-                    : "No eligible hunts were found for this Pokémon.";
-                if (HasSnapshot && ByShiny) return "Choose another map or objective. A dash indicates an unknown shiny rate.";
-                if (HasSnapshot) return "These fights are lethal or could not be estimated. Try a different map.";
-                if (IsLive && ByShiny) return "Live previews do not show shiny rates. Choose XP, gold or balanced to compare hunts.";
+                    ? Ui.Choose("Desmarque Só liberadas para incluir caças de nível superior.",
+                        "Turn off Unlocked only to include higher-level hunts.")
+                    : Ui.Choose("Nenhuma caça disponível para este Pokémon.", "No eligible hunts were found for this Pokémon.");
+                if (HasSnapshot && ByShiny) return Ui.Choose("Escolha outro mapa ou objetivo. Um traço indica taxa de shiny desconhecida.",
+                    "Choose another map or objective. A dash indicates an unknown shiny rate.");
+                if (HasSnapshot) return Ui.Choose("Os combates são letais ou não puderam ser estimados. Tente outro mapa.",
+                    "These fights are lethal or could not be estimated. Try a different map.");
+                if (IsLive && ByShiny) return Ui.Choose("As prévias não mostram taxas de shiny. Escolha XP, ouro ou equilíbrio.",
+                    "Live previews do not show shiny rates. Choose XP, gold or balanced to compare hunts.");
                 if (IsLive) return HasEntries
-                    ? "Hover over a hunt in the game to show its hourly XP and gold estimates."
-                    : "Keep the game in focus to check for hunts. Map previews are also supported.";
-                if (!HasEntries) return "Add a Pokémon and its rates to start a local comparison.";
-                if (DeathFree && ByShiny) return "Shiny ranking requires a shiny count and zero deaths recorded in every run with this filter.";
-                if (DeathFree) return "Check that all runs have zero deaths recorded, or turn off the filter.";
-                return "Add shiny data for this map or choose another objective.";
+                    ? Ui.Choose("Passe o mouse sobre uma caça no jogo para ver as estimativas de XP e ouro por hora.",
+                        "Hover over a hunt in the game to show its hourly XP and gold estimates.")
+                    : Ui.Choose("Mantenha o jogo em foco para ver as caças. Você também pode usar as prévias do mapa.",
+                        "Keep the game in focus to check for hunts. Map previews are also supported.");
+                if (!HasEntries) return Ui.Choose("Adicione um Pokémon e suas taxas para comparar as caças.",
+                    "Add a Pokémon and its rates to start a local comparison.");
+                if (DeathFree && ByShiny) return Ui.Choose("Com este filtro, informe o total de shinies e zero mortes em todas as partidas.",
+                    "Shiny ranking requires a shiny count and zero deaths recorded in every run with this filter.");
+                if (DeathFree) return Ui.Choose("Confira se todas as partidas têm zero mortes registradas ou desative o filtro.",
+                    "Check that all runs have zero deaths recorded, or turn off the filter.");
+                return Ui.Choose("Informe os dados de shiny deste mapa ou escolha outro objetivo.",
+                    "Add shiny data for this map or choose another objective.");
             }
-            var unit = ByExperience ? "XP/h" : ByCoins ? "gold/h" : ByShiny ? (HasSnapshot ? "base shiny chances/h" : "shiny/h") : "points";
+            var unit = Goal switch
+            {
+                HuntGoal.Experience => "XP/h",
+                HuntGoal.Gold => Ui.Choose("ouro/h", "gold/h"),
+                HuntGoal.Shiny => HasSnapshot ? Ui.Choose("shiny/h sem bônus", "base shiny chances/h") : "shiny/h",
+                _ => Ui.Choose("pontos", "points")
+            };
             var best = Metric(Ranking[0]);
-            var lead = Ranking.Count == 1 ? "Only eligible hunt"
-                : Tied ? $"{Ranking.Count(r => Metric(r) == best)} hunts share the lead"
-                : $"{Number(best - Metric(Ranking[1]))} {unit} ahead of second";
-            var basis = Hourly ? "Estimated" : "Measured";
+            string lead;
+            if (Ranking.Count == 1) lead = Ui.Choose("Única caça elegível", "Only eligible hunt");
+            else if (Tied)
+            {
+                int count = Ranking.Count(r => Metric(r) == best);
+                lead = Ui.Choose($"{count} caças na liderança", $"{count} hunts share the lead");
+            }
+            else
+            {
+                var margin = Number(best - Metric(Ranking[1]));
+                lead = Ui.Choose($"+{margin} {unit} sobre o 2º lugar", $"{margin} {unit} ahead of second");
+            }
+            var basis = Hourly ? Ui.Choose("Estimativa", "Estimated") : Ui.Choose("Medição", "Measured");
             return $"{basis} · {Number(best)} {unit} · {lead}";
         }
     }
@@ -206,7 +247,8 @@ internal sealed class HuntComparisonViewModel : Observable
         var detail = MapLabel(map);
         if (Observed)
         {
-            var unit = sample == null ? "deaths/h" : deaths == 1 ? "death" : "deaths";
+            var unit = sample == null ? Ui.Choose("mortes/h", "deaths/h")
+                : deaths == 1 ? Ui.Choose("morte", "death") : Ui.Choose("mortes", "deaths");
             detail += $"  ·  {Number(minutes)} min  ·  {Optional(deaths)} {unit}";
         }
         return new(index + 1, hunt, detail, Number(xp), Number(gold), Optional(kills),
@@ -214,7 +256,7 @@ internal sealed class HuntComparisonViewModel : Observable
             index == 0 && !Tied && !ShowEntries, ByExperience, ByCoins, ByShiny);
     }
 
-    private static string MapLabel(string map) => map.Length > 0 ? map : "Unspecified map";
+    private static string MapLabel(string map) => map.Length > 0 ? map : Ui.Choose("Mapa não informado", "Unspecified map");
     private static string LiveKey(string hunt, string map) => $"{hunt}\u001F{map}";
 
     // A calculation is complete for one Pokémon and must never merge with a previous setup.
@@ -282,8 +324,8 @@ internal sealed class HuntComparisonViewModel : Observable
         HuntRow Display(VisibleHunt item, int? rank)
         {
             var detail = MapLabel(item.Map);
-            if (item.Level > 0) detail += $" · Lv. {item.Level}";
-            if (!item.Unlocked) detail = "Locked · " + detail;
+            if (item.Level > 0) detail += Ui.Choose($" · Nv. {item.Level.ToString("N0", Ui.Culture)}", $" · Lv. {item.Level}");
+            if (!item.Unlocked) detail = Ui.Choose("Bloqueada · ", "Locked · ") + detail;
             return new(rank, item.Hunt, detail, Optional(item.Experience), Optional(item.Gold),
                 Optional(item.Kills), item.Risk is { } risk ? Number(risk) + "%" : "—", Optional(item.Shinies),
                 null, rank == 1 && !Tied, ByExperience, ByCoins, ByShiny);
@@ -301,28 +343,53 @@ internal sealed class HuntComparisonViewModel : Observable
         var magnitude = Math.Abs(value);
         var (scale, suffix) = magnitude switch
         {
-            >= 1_000_000_000m => (1_000_000_000m, "B"),
-            >= 1_000_000m => (1_000_000m, "M"),
-            >= 1_000m => (1_000m, "K"),
+            >= 1_000_000_000m => (1_000_000_000m, Ui.Choose(" bi", "B")),
+            >= 1_000_000m => (1_000_000m, Ui.Choose(" mi", "M")),
+            >= 1_000m => (1_000m, Ui.Choose(" mil", "K")),
             _ => (1m, "")
         };
-        if (magnitude is > 0 and < .000001m) return value.ToString("0.##E+0", CultureInfo.InvariantCulture);
-        return (value / scale).ToString(magnitude < 1 ? "0.######" : "0.###", CultureInfo.InvariantCulture) + suffix;
+        if (magnitude is > 0 and < .000001m) return value.ToString("0.##E+0", Ui.Culture);
+        // Leave room for the longer Portuguese units in the compact rate columns.
+        var format = magnitude < 1 ? "0.######" : scale > 1 && Ui.Text.IsPortuguese ? "0.##" : "0.###";
+        return (value / scale).ToString(format, Ui.Culture) + suffix;
     }
 
-    internal bool Submit()
+    // Revalidate an open form in the new language without submitting its draft.
+    internal void RefreshLanguage()
     {
-        if (IsLive) return false;
+        if (Error.Length > 0)
+        {
+            PrepareSubmission(out var error, out _);
+            Error = error;
+        }
+        Refresh();
+        Notify(nameof(RiskHint));
+        Notify(nameof(ShinyHint));
+        Notify(nameof(XPLabel));
+        Notify(nameof(CoinsLabel));
+        Notify(nameof(KillsLabel));
+        Notify(nameof(ShinyLabel));
+        Notify(nameof(Format));
+        Notify(nameof(SourceHint));
+        Notify(nameof(AddLabel));
+        Notify(nameof(XPColumn));
+        Notify(nameof(CoinColumn));
+        Notify(nameof(KillColumn));
+    }
+
+    private List<HuntSample>? PrepareSubmission(out string error, out bool clearMap)
+    {
+        clearMap = false;
         IReadOnlyList<HuntSample> additions;
         if (Batch)
         {
-            if (!HuntInput.TryParse(Paste, Hourly, out additions, out var error)) return Reject(error);
+            if (!HuntInput.TryParse(Paste, Hourly, out additions, out error)) return null;
         }
         else
         {
-            if (!HuntInput.TryCreate(Hunt, Minutes, Experience, Coins, Deaths, Hourly, out var sample, out var error,
+            if (!HuntInput.TryCreate(Hunt, Minutes, Experience, Coins, Deaths, Hourly, out var sample, out error,
                 Map, Kills, Risk, Shinies))
-                return Reject(error);
+                return null;
             additions = [sample];
         }
 
@@ -330,24 +397,39 @@ internal sealed class HuntComparisonViewModel : Observable
         if (Hourly)
         {
             var names = additions.Select(HuntRanker.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (names.Count != additions.Count) return Reject("Use one estimate per hunt and map in each batch.");
+            if (names.Count != additions.Count)
+            {
+                error = Ui.Choose("Use apenas uma estimativa por caça e mapa em cada lote.",
+                    "Use one estimate per hunt and map in each batch.");
+                return null;
+            }
             next.RemoveAll(s => names.Contains(HuntRanker.Key(s)));
         }
         if (next.Count + additions.Count > HuntStore.MaxRows)
-            return Reject($"Keep up to {HuntStore.MaxRows} entries in this list.");
+        {
+            error = Ui.Choose($"Esta lista aceita até {HuntStore.MaxRows} registros.",
+                $"Keep up to {HuntStore.MaxRows} entries in this list.");
+            return null;
+        }
         next.AddRange(additions);
+        clearMap = !additions.Any(a => InMap(a.Map));
+        return next;
+    }
+
+    internal bool Submit()
+    {
+        if (IsLive) return false;
+        if (PrepareSubmission(out var error, out var clearMap) is not { } next)
+        {
+            Error = error;
+            return false;
+        }
         if (Batch) Paste = "";
         else Hunt = Minutes = Experience = Coins = Deaths = Kills = Risk = Shinies = "";
-        if (!additions.Any(a => InMap(a.Map))) _selectedMap = null;
+        if (clearMap) _selectedMap = null;
         ShowEntries = false;
         Replace(next);
         return true;
-    }
-
-    private bool Reject(string error)
-    {
-        Error = error;
-        return false;
     }
 
     internal void Remove(HuntSample sample)
@@ -385,8 +467,8 @@ internal sealed class HuntComparisonViewModel : Observable
 
         HuntMap Option(string? map, HuntResult? best) => new(map, map switch
         {
-            null => "All maps",
-            "" => "Unspecified",
+            null => Ui.Choose("Todos os mapas", "All maps"),
+            "" => Ui.Choose("Não informado", "Unspecified"),
             _ => map
         }, best == null ? "—" : Number(Metric(best)), string.Equals(map, SelectedMap, StringComparison.OrdinalIgnoreCase));
 
@@ -398,8 +480,10 @@ internal sealed class HuntComparisonViewModel : Observable
             var noun = _visible.Count == 1 ? "hunt" : "hunts";
             _liveRows = LiveRows(eligible);
             LiveSummary = _snapshot is { } snapshot
-                ? $"{Ranking.Count} ranked · {snapshot.Total} hunts total · Local estimates"
-                : $"{_visible.Count} {noun} seen · {samples.Count} with rates · Session only";
+                ? Ui.Choose($"{Ranking.Count} de {snapshot.Total.ToString("N0", Ui.Culture)} caças classificadas · Estimativas locais",
+                    $"{Ranking.Count} ranked · {snapshot.Total} hunts total · Local estimates")
+                : Ui.Choose($"{_visible.Count} caças detectadas · {samples.Count} com taxas · Apenas nesta sessão",
+                    $"{_visible.Count} {noun} seen · {samples.Count} with rates · Session only");
             Notify(nameof(LiveSummary));
             Notify(nameof(HasSnapshot));
             Notify(nameof(PreviewOnly));

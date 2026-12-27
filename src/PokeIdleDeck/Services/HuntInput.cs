@@ -16,7 +16,7 @@ internal static class HuntInput
         samples = [];
         if (text.Length > MaxTextLength)
         {
-            error = $"Enter at most {MaxTextLength} characters.";
+            error = Ui.Choose($"Informe até {MaxTextLength} caracteres.", $"Enter at most {MaxTextLength} characters.");
             return false;
         }
 
@@ -30,7 +30,8 @@ internal static class HuntInput
                 continue;
             if (rows.Count == MaxRows)
             {
-                error = $"Line {lineNumber} exceeds the limit of {MaxRows} rows.";
+                error = Ui.Choose($"A linha {lineNumber} excede o limite de {MaxRows} registros.",
+                    $"Line {lineNumber} exceeds the limit of {MaxRows} rows.");
                 return false;
             }
 
@@ -38,9 +39,12 @@ internal static class HuntInput
             if (hourly ? fields.Length is not (3 or 7) : fields.Length is not (4 or 5 or 8 or 9))
             {
                 var format = hourly
-                    ? "Hunt;XP/h;Gold/h or Hunt;Map;XP/h;Gold/h;Kills/h;Risk;Shiny/h"
-                    : "Hunt;Minutes;XP;Gold[;Deaths] or Hunt;Map;Minutes;XP;Gold;Kills;Risk;Shinies[;Deaths]";
-                error = $"Line {lineNumber} must follow {format}. Tabs also work as separators.";
+                    ? Ui.Choose("Caça;XP/h;Ouro/h ou Caça;Mapa;XP/h;Ouro/h;Abates/h;Risco;Shiny/h",
+                        "Hunt;XP/h;Gold/h or Hunt;Map;XP/h;Gold/h;Kills/h;Risk;Shiny/h")
+                    : Ui.Choose("Caça;Minutos;XP;Ouro[;Mortes] ou Caça;Mapa;Minutos;XP;Ouro;Abates;Risco;Shinies[;Mortes]",
+                        "Hunt;Minutes;XP;Gold[;Deaths] or Hunt;Map;Minutes;XP;Gold;Kills;Risk;Shinies[;Deaths]");
+                error = Ui.Choose($"Na linha {lineNumber}, use o formato {format}. Tabulações também separam campos.",
+                    $"Line {lineNumber} must follow {format}. Tabs also work as separators.");
                 return false;
             }
 
@@ -51,7 +55,7 @@ internal static class HuntInput
                 map: extended ? fields[1] : "", kills: extended ? fields[xpIndex + 2] : "",
                 risk: extended ? fields[xpIndex + 3] : "", shinies: extended ? fields[xpIndex + 4] : ""))
             {
-                error = $"Line {lineNumber} — {reason}";
+                error = $"{Ui.Choose("Linha", "Line")} {lineNumber} — {reason}";
                 return false;
             }
             rows.Add(sample);
@@ -59,7 +63,7 @@ internal static class HuntInput
 
         if (rows.Count == 0)
         {
-            error = "Enter at least one hunt.";
+            error = Ui.Choose("Informe pelo menos uma caça.", "Enter at least one hunt.");
             return false;
         }
 
@@ -77,20 +81,23 @@ internal static class HuntInput
         string[] fields = [hunt, map, hourly ? "" : minutes, experience, gold, kills, risk, shinies, hourly ? "" : deaths];
         if (fields.Sum(field => (long)field.Length) > MaxTextLength || fields.Any(field => field.Any(char.IsControl)))
         {
-            error = $"Use at most {MaxTextLength} characters and no control characters.";
+            error = Ui.Choose($"Use até {MaxTextLength} caracteres, sem caracteres de controle.",
+                $"Use at most {MaxTextLength} characters and no control characters.");
             return false;
         }
 
         hunt = hunt.Trim();
         if (hunt.Length is 0 or > HuntRanker.MaxHuntLength)
         {
-            error = $"Enter a hunt name of 1 to {HuntRanker.MaxHuntLength} characters.";
+            error = Ui.Choose($"Informe o nome da caça com 1 a {HuntRanker.MaxHuntLength} caracteres.",
+                $"Enter a hunt name of 1 to {HuntRanker.MaxHuntLength} characters.");
             return false;
         }
         map = map.Trim();
         if (map.Length > HuntRanker.MaxMapLength)
         {
-            error = $"Map must be at most {HuntRanker.MaxMapLength} characters.";
+            error = Ui.Choose($"O nome do mapa pode ter até {HuntRanker.MaxMapLength} caracteres.",
+                $"Map must be at most {HuntRanker.MaxMapLength} characters.");
             return false;
         }
 
@@ -98,23 +105,27 @@ internal static class HuntInput
         decimal duration = 60m;
         if (!hourly && (!TryNumber(minutes, false, out duration) || duration is < MinMinutes or > HuntRanker.MaxMinutes))
         {
-            error = $"Minutes must be between {MinMinutes} and {HuntRanker.MaxMinutes}.";
+            var minimum = MinMinutes.ToString(Ui.Culture);
+            error = Ui.Choose($"Informe uma duração de {minimum} a {HuntRanker.MaxMinutes} minutos.",
+                $"Minutes must be between {minimum} and {HuntRanker.MaxMinutes}.");
             return false;
         }
         if (!TryNumber(experience, true, out var xp) || xp < 0)
         {
-            error = $"XP must be a number between 0 and {HuntRanker.MaxTotal}.";
+            error = Ui.Choose($"Informe um valor de XP entre 0 e {HuntRanker.MaxTotal}.",
+                $"XP must be a number between 0 and {HuntRanker.MaxTotal}.");
             return false;
         }
         if (!TryNumber(gold, true, out var goldAmount))
         {
-            error = $"Gold must be a number between {-HuntRanker.MaxTotal} and {HuntRanker.MaxTotal}.";
+            error = Ui.Choose($"Informe um valor de ouro entre {-HuntRanker.MaxTotal} e {HuntRanker.MaxTotal}.",
+                $"Gold must be a number between {-HuntRanker.MaxTotal} and {HuntRanker.MaxTotal}.");
             return false;
         }
 
         if (!TryCount(kills, hourly, allowSuffix: true, out var killCount))
         {
-            error = CountError(hourly ? "Kills/h" : "Kills", hourly);
+            error = CountError(hourly ? Ui.Choose("Abates/h", "Kills/h") : Ui.Choose("Abates", "Kills"), hourly);
             return false;
         }
 
@@ -125,7 +136,8 @@ internal static class HuntInput
             if (risk.EndsWith('%')) risk = risk[..^1];
             if (!TryNumber(risk, false, out var percent) || percent is < 0 or > 100)
             {
-                error = "Leave Risk blank or enter a percentage from 0 to 100.";
+                error = Ui.Choose("Deixe Risco em branco ou informe uma porcentagem de 0 a 100.",
+                    "Leave Risk blank or enter a percentage from 0 to 100.");
                 return false;
             }
             riskPercent = percent;
@@ -139,7 +151,8 @@ internal static class HuntInput
                 !decimal.TryParse(odds[1], NumberStyles.None, CultureInfo.InvariantCulture, out var denominator) ||
                 denominator is <= 0 or > HuntRanker.MaxTotal)
             {
-                error = $"For Shiny/h odds, enter Kills/h and use 1/N with a whole N from 1 to {HuntRanker.MaxTotal}.";
+                error = Ui.Choose($"Para calcular Shiny/h, preencha Abates/h e use 1/N com N inteiro de 1 a {HuntRanker.MaxTotal}.",
+                    $"For Shiny/h odds, enter Kills/h and use 1/N with a whole N from 1 to {HuntRanker.MaxTotal}.");
                 return false;
             }
             shinyCount = killCount / denominator;
@@ -156,7 +169,8 @@ internal static class HuntInput
             if (!int.TryParse(deaths.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int count)
                 || count > HuntRanker.MaxDeaths)
             {
-                error = $"Leave Deaths blank or enter a whole number from 0 to {HuntRanker.MaxDeaths}.";
+                error = Ui.Choose($"Deixe Mortes em branco ou informe um número inteiro de 0 a {HuntRanker.MaxDeaths}.",
+                    $"Leave Deaths blank or enter a whole number from 0 to {HuntRanker.MaxDeaths}.");
                 return false;
             }
             deathCount = count;
@@ -178,7 +192,8 @@ internal static class HuntInput
     }
 
     private static string CountError(string field, bool hourly) =>
-        $"Leave {field} blank or enter a {(hourly ? "number" : "whole number")} from 0 to {HuntRanker.MaxTotal}.";
+        Ui.Choose($"Deixe {field} em branco ou informe um {(hourly ? "número" : "número inteiro")} de 0 a {HuntRanker.MaxTotal}.",
+            $"Leave {field} blank or enter a {(hourly ? "number" : "whole number")} from 0 to {HuntRanker.MaxTotal}.");
 
     private static bool TryNumber(string text, bool allowSuffix, out decimal value)
     {

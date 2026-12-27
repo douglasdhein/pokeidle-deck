@@ -20,6 +20,7 @@ public sealed class PreferencesTests : IDisposable
 
         Assert.False(recovered);
         Assert.False(settings.HuntRequested);
+        Assert.Equal(AppLanguage.Portuguese, settings.Language);
         Assert.Null(settings.Window);
         Assert.Equal(4, settings.Accounts.Length);
         Assert.Same(settings.Accounts[0], Assert.Single(settings.Accounts, settings.ShouldOpen));
@@ -72,6 +73,7 @@ public sealed class PreferencesTests : IDisposable
         var source = new Preferences
         {
             DefaultLayout = LayoutMode.Columns,
+            Language = AppLanguage.English,
             Startup = StartupMode.Selected,
             DefaultZoom = 85,
             ShowMonitor = false,
@@ -94,6 +96,7 @@ public sealed class PreferencesTests : IDisposable
 
         Assert.False(recovered);
         Assert.Equal(LayoutMode.Columns, saved.DefaultLayout);
+        Assert.Equal(AppLanguage.English, saved.Language);
         Assert.Equal(StartupMode.Selected, saved.Startup);
         Assert.Equal(85, saved.DefaultZoom);
         Assert.False(saved.ShowMonitor);
@@ -116,7 +119,7 @@ public sealed class PreferencesTests : IDisposable
         using var document = JsonDocument.Parse(File.ReadAllBytes(SettingsFile));
         var root = document.RootElement;
         Assert.Equal(new[] { "Accounts", "DefaultLayout", "DefaultZoom", "HuntRequested",
-            "LastActive", "MuteAll", "ShowMonitor", "Startup", "Window" }, Keys(root));
+            "Language", "LastActive", "MuteAll", "ShowMonitor", "Startup", "Window" }, Keys(root));
         Assert.Equal(new[] { "Fullscreen", "Height", "Left", "Maximized", "Top", "Width" },
             Keys(root.GetProperty("Window")));
         Assert.All(root.GetProperty("Accounts").EnumerateArray(), slot =>
@@ -134,6 +137,7 @@ public sealed class PreferencesTests : IDisposable
         var settings = Store.Load(out bool recovered);
         Assert.False(recovered);
         Assert.Null(settings.Window);
+        Assert.Equal(AppLanguage.Portuguese, settings.Language);
         Assert.Equal(85, settings.DefaultZoom);
         Assert.Equal(2, settings.LastActive);
     }

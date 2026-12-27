@@ -25,6 +25,9 @@ public enum LayoutMode { Grid, Columns, Focus }
 [JsonConverter(typeof(JsonStringEnumConverter<StartupMode>))]
 public enum StartupMode { Restore, Selected, Empty }
 
+[JsonConverter(typeof(JsonStringEnumConverter<AppLanguage>))]
+public enum AppLanguage { Portuguese, English }
+
 // The normal window rectangle in desktop pixels, independent of maximized and F11 mode.
 public sealed record WindowPlacement(int Left, int Top, int Width, int Height, bool Maximized, bool Fullscreen)
 {
@@ -51,12 +54,14 @@ public sealed class Preferences : Observable
     public const int SlotCount = 4;
     private LayoutMode _defaultLayout;
     private StartupMode _startup;
+    private AppLanguage _language = AppLanguage.Portuguese;
     private int _defaultZoom = 100;
     private bool _showMonitor = true, _muteAll, _huntRequested;
     private int _lastActive = 1;
 
     public LayoutMode DefaultLayout { get => _defaultLayout; set => Set(ref _defaultLayout, Enum.IsDefined(value) ? value : LayoutMode.Grid); }
     public StartupMode Startup { get => _startup; set => Set(ref _startup, Enum.IsDefined(value) ? value : StartupMode.Restore); }
+    public AppLanguage Language { get => _language; set => Set(ref _language, Enum.IsDefined(value) ? value : AppLanguage.Portuguese); }
     public int DefaultZoom { get => _defaultZoom; set => Set(ref _defaultZoom, LimitZoom(value)); }
     public bool ShowMonitor { get => _showMonitor; set => Set(ref _showMonitor, value); }
     public bool MuteAll { get => _muteAll; set => Set(ref _muteAll, value); }

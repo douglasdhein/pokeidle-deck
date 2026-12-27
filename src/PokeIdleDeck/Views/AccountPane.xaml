@@ -1,5 +1,6 @@
 <UserControl x:Class="PokeIdleDeck.Views.AccountPane"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:l="clr-namespace:PokeIdleDeck"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Margin="3"
     Foreground="{StaticResource TextBrush}" SizeChanged="OnResized">
     <UserControl.Resources>
@@ -23,7 +24,7 @@
         <DockPanel>
             <DockPanel DockPanel.Dock="Top" Height="35" Margin="6,0,4,0">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                    <Button ToolTip="Toggle account mute" Click="Mute">
+                    <Button ToolTip="{l:Tr ToggleMute}" Click="Mute">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource Tool}">
                                 <Setter Property="Content" Value="&#xE767;"/>
@@ -37,25 +38,25 @@
                         </Button.Style>
                     </Button>
                     <Slider x:Name="Volume" Value="{Binding Options.Volume}" Width="65" Margin="3,0,6,0"
-                            AutomationProperties.Name="Account volume" ToolTip="{Binding Options.Volume, StringFormat={}{0}%}"/>
+                            AutomationProperties.Name="{l:Tr Volume}" ToolTip="{Binding Options.Volume, StringFormat={}{0}%}"/>
                     <Border Style="{StaticResource Rule}" Margin="5,6"/>
-                    <Button Style="{StaticResource Tool}" Content="&#xE738;" ToolTip="Zoom out" Click="ZoomOut"/>
+                    <Button Style="{StaticResource Tool}" Content="&#xE738;" ToolTip="{l:Tr ZoomOut}" Click="ZoomOut"/>
                     <Button FontSize="12" Width="45" Padding="0" Height="26"
-                            ToolTip="Reset to default zoom" Click="ResetZoom">
+                            ToolTip="{l:Tr ResetZoom}" Click="ResetZoom">
                         <TextBlock Text="{Binding Zoom, StringFormat={}{0}%}"/>
                     </Button>
-                    <Button Style="{StaticResource Tool}" Content="&#xE710;" ToolTip="Zoom in" Click="ZoomIn"/>
+                    <Button Style="{StaticResource Tool}" Content="&#xE710;" ToolTip="{l:Tr ZoomIn}" Click="ZoomIn"/>
                     <Border x:Name="Separator" Style="{StaticResource Rule}" Margin="5,6"/>
-                    <Button Style="{StaticResource Tool}" Content="&#xE72C;" ToolTip="Reload page" Click="Reload"/>
-                    <Button x:Name="FocusButton" Style="{StaticResource Tool}" Content="&#xE8A7;" ToolTip="Focus account" Click="FocusAccount"/>
-                    <Button Style="{StaticResource Tool}" Content="&#xE711;" ToolTip="Close account" Click="CloseAccount"/>
+                    <Button Style="{StaticResource Tool}" Content="&#xE72C;" ToolTip="{l:Tr Reload}" Click="Reload"/>
+                    <Button x:Name="FocusButton" Style="{StaticResource Tool}" Content="&#xE8A7;" ToolTip="{l:Tr FocusAccount}" Click="FocusAccount"/>
+                    <Button Style="{StaticResource Tool}" Content="&#xE711;" ToolTip="{l:Tr CloseAccount}" Click="CloseAccount"/>
                 </StackPanel>
                 <Button Click="Edit" HorizontalContentAlignment="Stretch" Padding="3,0" Height="27"
-                        ToolTip="Edit account settings">
+                        ToolTip="{l:Tr EditAccount}">
                     <DockPanel>
                         <TextBlock Text="{Binding Slot, StringFormat={}{0:D2}}" FontWeight="SemiBold" FontSize="12"
                                    Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="StateLabel" DockPanel.Dock="Right" Text="{Binding State}"
+                        <TextBlock x:Name="StateLabel" DockPanel.Dock="Right" Text="{Binding StateLabel}"
                                    Foreground="{StaticResource SubtleBrush}" VerticalAlignment="Center" FontSize="11" Margin="6,0"/>
                         <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
@@ -71,7 +72,7 @@
                     </Style>
                 </Border.Style>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" ToolTip="Dismiss" Content="&#xE711;" Click="Dismiss"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" ToolTip="{l:Tr Dismiss}" Content="&#xE711;" Click="Dismiss"/>
                     <TextBlock Text="{Binding Notice}" Foreground="{StaticResource WarningBrush}"
                                TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"/>
                 </DockPanel>
@@ -79,7 +80,7 @@
             <Grid Background="{StaticResource BackgroundBrush}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Image Source="{StaticResource Mark}" Width="30" Opacity=".55"/>
-                    <TextBlock Text="{Binding State}" Margin="0,12" Foreground="{StaticResource SubtleBrush}"/>
+                    <TextBlock Text="{Binding StateLabel}" Margin="0,12" Foreground="{StaticResource SubtleBrush}"/>
                 </StackPanel>
                 <Border x:Name="BrowserHost"/>
             </Grid>

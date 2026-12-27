@@ -11,6 +11,7 @@ public partial class HuntWindow : Window
     private readonly HuntAdvisorViewModel _advisor;
     private AccountViewModel? _pendingAccount;
     private bool _creating, _confirming, _activateLive;
+    private string _initialName = "";
     private bool? _compact;
     private HuntSlotViewModel Current => _advisor.Slot;
     private HuntComparisonViewModel Comparison => Current.Comparison;
@@ -31,6 +32,21 @@ public partial class HuntWindow : Window
         MinWidth = Current.Live ? 510 : 752;
         Width = Math.Min(Current.Live ? 540 : 860, SystemParameters.WorkArea.Width);
         ScrollToFirst();
+    }
+
+    internal void RefreshLanguage()
+    {
+        if (!NameOverlay.IsVisible) return;
+        NameHeading.Text = _creating ? Ui.Text.HuntNewSetup : Ui.Text.HuntRenameSetup;
+        // Follow the translated default label without overwriting a draft.
+        if (!_creating && SetupName.Text == _initialName && _initialName != Current.Selected.Name)
+        {
+            _initialName = Current.Selected.Name;
+            SetupName.Text = _initialName;
+            SetupName.SelectAll();
+        }
+        if (NameError.Text.Length != 0)
+            NameError.Text = Current.ValidateSetupName(SetupName.Text, _creating) ?? "";
     }
 
     internal void Follow(AccountViewModel? account, bool activateLive = false)
@@ -133,8 +149,7 @@ public partial class HuntWindow : Window
         _confirming = true;
         try
         {
-            if (MessageBox.Show(this, question, "Hunt advisor", MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            if (DeckDialog.Confirm(this, question, Ui.Text.HuntTitle))
                 action();
         }
         finally
@@ -146,31 +161,40 @@ public partial class HuntWindow : Window
 
     private void Forget(object sender, RoutedEventArgs e)
     {
-        Confirm($"Delete the saved hunt file for slot {_advisor.Selected.Slot}? In-memory comparisons will stay available until exit.",
+        Confirm(Ui.Choose(
+            $"Excluir o arquivo de caças do perfil {_advisor.Selected.Slot}? As comparações ficam disponíveis na memória até você sair do aplicativo.",
+            $"Delete the saved hunt file for slot {_advisor.Selected.Slot}? In-memory comparisons will stay available until exit."),
             Current.Forget);
     }
 
     private void Clear(object sender, RoutedEventArgs e)
     {
         if (Current.Live) return;
-        var source = Comparison.Hourly ? "hourly estimates" : "recorded runs";
-        Confirm($"Clear all {source} across every map for this setup? Save the slot to update any saved file.",
+        var source = Comparison.Hourly
+            ? Ui.Choose("estimativas por hora", "hourly estimates")
+            : Ui.Choose("partidas registradas", "recorded runs");
+        Confirm(Ui.Choose(
+            $"Limpar as {source} de todos os mapas desta configuração? Salve o perfil para atualizar o arquivo local.",
+            $"Clear all {source} across every map for this setup? Save the slot to update any saved file."),
             Comparison.Clear);
     }
 
     private void DeleteSetup(object sender, RoutedEventArgs e)
     {
-        Confirm("Remove this setup and both its lists? Save the slot to update any saved file.", Current.RemoveSetup);
+        Confirm(Ui.Choose(
+            "Excluir esta configuração e suas duas listas? Salve o perfil para atualizar o arquivo local.",
+            "Remove this setup and both its lists? Save the slot to update any saved file."), Current.RemoveSetup);
     }
 
     private void EditName(object sender, RoutedEventArgs e)
     {
         _creating = sender == NewSetup;
-        NameHeading.Text = _creating ? "New setup" : "Rename setup";
         NameError.Text = "";
-        SetupName.Text = _creating ? "" : Current.Selected.Name;
+        _initialName = _creating ? "" : Current.Selected.Name;
+        SetupName.Text = _initialName;
         Body.IsEnabled = false;
         NameOverlay.Visibility = Visibility.Visible;
+        RefreshLanguage();
         SetupName.Focus();
         SetupName.SelectAll();
     }

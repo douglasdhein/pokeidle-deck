@@ -30,6 +30,11 @@ internal sealed class HuntAdvisorViewModel : Observable
     public HuntSlotViewModel Slot => _slots[Selected.Slot - 1] ??= new(Selected.Slot, _store) { Live = Selected.IsOpen };
 
     internal void ResetLive(int slot) => _slots[slot - 1]?.LiveComparison.ResetLive();
+
+    internal void RefreshLanguage()
+    {
+        foreach (var slot in _slots) slot?.RefreshLanguage();
+    }
 }
 
 internal sealed class HuntSlotViewModel : Observable
@@ -38,10 +43,11 @@ internal sealed class HuntSlotViewModel : Observable
     private readonly int _slot;
     private HuntSetupViewModel _selected;
     private bool _saved, _unreadable;
-    private string _status;
+    private Func<string> _status;
     private bool _live;
-    private string _liveStatus = "Open the map to see hunts.";
-    public string LiveStatus { get => _liveStatus; internal set => Set(ref _liveStatus, value); }
+    private Func<string> _liveStatus = () => Ui.Choose("Abra o mapa para ver as caças.", "Open the map to see hunts.");
+    public string LiveStatus => _liveStatus();
+    internal void SetLiveStatus(Func<string> text) => Set(ref _liveStatus, text, nameof(LiveStatus));
     public bool Live
     {
         get => _live;
@@ -73,9 +79,12 @@ internal sealed class HuntSlotViewModel : Observable
             }
         }
         catch (Exception ex) when (IsStorageError(ex)) { _unreadable = true; }
-        _status = _unreadable ? "Could not read the saved slot. Its file has been preserved."
-            : _saved ? "Loaded the saved comparisons for this slot." : "In memory until you exit the deck. Save this slot to keep it.";
-        if (Setups.Count == 0) Setups.Add(new(new("Current setup", [], []), Changed));
+        _status = _unreadable
+            ? () => Ui.Choose("Falha ao ler os dados deste perfil. O arquivo foi preservado.",
+                "Could not read the saved slot. Its file has been preserved.")
+            : _saved ? () => Ui.Choose("Comparações deste perfil carregadas.", "Loaded the saved comparisons for this slot.")
+            : InMemory;
+        if (Setups.Count == 0) Setups.Add(new(new(HuntSetupViewModel.DefaultName, [], []), Changed));
         _selected = Setups[0];
         _selected.PropertyChanged += SourceChanged;
     }
@@ -106,7 +115,10 @@ internal sealed class HuntSlotViewModel : Observable
         Notify(nameof(EstimateSelected));
         Notify(nameof(RunSelected));
     }
-    public string Status { get => _status; private set => Set(ref _status, value); }
+    public string Status => _status();
+    private static string InMemory() => Ui.Choose("Salve este perfil para manter os dados ao sair do deck.",
+        "In memory until you exit the deck. Save this slot to keep it.");
+    private void SetStatus(Func<string> text) => Set(ref _status, text, nameof(Status));
     public bool CanSave => !_unreadable;
     public bool CanForget => _saved || _unreadable;
     public bool CanRemove => Setups.Count > 1;
@@ -114,23 +126,41 @@ internal sealed class HuntSlotViewModel : Observable
     private void Changed()
     {
         if (!_unreadable)
-            Status = _saved ? "Unsaved changes in this slot." : "In memory until you exit the deck. Save this slot to keep it.";
+            SetStatus(_saved ? () => Ui.Choose("Há alterações não salvas neste perfil.", "Unsaved changes in this slot.") : InMemory);
+    }
+
+    internal void RefreshLanguage()
+    {
+        Notify(nameof(Status));
+        Notify(nameof(LiveStatus));
+        LiveComparison.RefreshLanguage();
+        foreach (var setup in Setups) setup.RefreshLanguage();
+    }
+
+    internal string? ValidateSetupName(string name, bool create)
+    {
+        name = name.Trim();
+        if (name.Length is 0 or > HuntStore.MaxNameLength || name.Any(char.IsControl))
+            return Ui.Choose($"Use um nome de 1 a {HuntStore.MaxNameLength} caracteres.",
+                $"Enter a name of 1 to {HuntStore.MaxNameLength} characters.");
+        if (Setups.Any(s => (create || s != Selected) && s.MatchesName(name)))
+            return Ui.Choose("Já existe uma configuração com esse nome neste perfil.", "That setup already exists in this slot.");
+        if (create && Setups.Count >= HuntStore.MaxSetups)
+            return Ui.Choose($"Cada perfil aceita até {HuntStore.MaxSetups} configurações.",
+                $"Keep up to {HuntStore.MaxSetups} setups in this slot.");
+        return null;
     }
 
     internal string? NameSetup(string name, bool create)
     {
+        if (ValidateSetupName(name, create) is { } error) return error;
         name = name.Trim();
-        if (name.Length is 0 or > HuntStore.MaxNameLength || name.Any(char.IsControl))
-            return $"Enter a name of 1 to {HuntStore.MaxNameLength} characters.";
-        if (Setups.Any(s => (create || s != Selected) && s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            return "That setup already exists in this slot.";
         if (create)
         {
-            if (Setups.Count >= HuntStore.MaxSetups) return $"Keep up to {HuntStore.MaxSetups} setups in this slot.";
             var setup = new HuntSetupViewModel(new(name, [], []), Changed);
             UpdateSetups([..Setups, setup], setup);
         }
-        else Selected.Name = name;
+        else if (Selected.Name != name) Selected.Name = name;
         Changed();
         return null;
     }
@@ -161,9 +191,14 @@ internal sealed class HuntSlotViewModel : Observable
             _store.Save(_slot, Setups.OrderByDescending(s => s == Selected).Select(s => s.Snapshot()).ToArray());
             _saved = true;
             Notify(nameof(CanForget));
-            Status = "All setups in this slot saved locally. Draft fields stay in memory.";
+            SetStatus(() => Ui.Choose("Configurações salvas neste perfil. Rascunhos ficam na memória.",
+                "All setups in this slot saved locally. Draft fields stay in memory."));
         }
-        catch (Exception ex) when (IsStorageError(ex)) { Status = "Save failed. Your changes are still in memory."; }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            SetStatus(() => Ui.Choose("Falha ao salvar. As alterações continuam na memória.",
+                "Save failed. Your changes are still in memory."));
+        }
     }
 
     internal void Forget()
@@ -174,14 +209,20 @@ internal sealed class HuntSlotViewModel : Observable
             _unreadable = _saved = false;
             Notify(nameof(CanSave));
             Notify(nameof(CanForget));
-            Status = "Saved file deleted. Comparisons remain in memory until exit.";
+            SetStatus(() => Ui.Choose("Arquivo excluído. As comparações ficam na memória até você sair.",
+                "Saved file deleted. Comparisons remain in memory until exit."));
         }
-        catch (Exception ex) when (IsStorageError(ex)) { Status = "Could not delete the saved file."; }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            SetStatus(() => Ui.Choose("Falha ao excluir o arquivo salvo.", "Could not delete the saved file."));
+        }
     }
 }
 
 internal sealed class HuntSetupViewModel : Observable
 {
+    internal const string DefaultName = "Current setup";
+    private const string PortugueseDefaultName = "Configuração atual";
     private string _name;
     private bool _hourly;
     internal HuntSetupViewModel(HuntSetup data, Action changed)
@@ -192,7 +233,22 @@ internal sealed class HuntSetupViewModel : Observable
         Runs = new(false, data.Runs, changed);
     }
 
-    public string Name { get => _name; internal set => Set(ref _name, value); }
+    public string Name
+    {
+        get => _name == DefaultName ? Ui.Choose(PortugueseDefaultName, DefaultName) : _name;
+        internal set => Set(ref _name, value);
+    }
+    internal bool MatchesName(string name) =>
+        _name.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+        (_name == DefaultName && name.Equals(PortugueseDefaultName, StringComparison.OrdinalIgnoreCase)) ||
+        (name == DefaultName && _name.Equals(PortugueseDefaultName, StringComparison.OrdinalIgnoreCase));
+
+    internal void RefreshLanguage()
+    {
+        Notify(nameof(Name));
+        Estimates.RefreshLanguage();
+        Runs.RefreshLanguage();
+    }
     internal HuntComparisonViewModel Estimates { get; }
     internal HuntComparisonViewModel Runs { get; }
     public HuntComparisonViewModel Comparison => Hourly ? Estimates : Runs;
@@ -208,5 +264,6 @@ internal sealed class HuntSetupViewModel : Observable
     }
     public bool Observed { get => !Hourly; set => Hourly = !value; }
 
-    internal HuntSetup Snapshot() => new(Name, Estimates.Samples.ToArray(), Runs.Samples.ToArray());
+    // Keep the original label on disk, independent of the display language.
+    internal HuntSetup Snapshot() => new(_name, Estimates.Samples.ToArray(), Runs.Samples.ToArray());
 }

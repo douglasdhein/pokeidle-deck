@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using PokeIdleDeck.Services;
@@ -23,13 +22,7 @@ public partial class PerformanceBar : UserControl
         while (_history.TryPeek(out var first) && (_now - first.Uptime).TotalSeconds > HistorySeconds)
             _history.Dequeue();
 
-        CpuSummary.Text = DeckCpu.Text = Percent(sample.AppCpuPercent);
-        SystemCpu.Text = Percent(sample.SystemCpuPercent);
-        RamSummary.Text = DeckRam.Text = Memory(sample.AppMemoryBytes);
-        SystemRam.Text = Memory(UsedBytes(sample));
-        Available.Text = Memory(sample.AvailableMemoryBytes);
-        Used.Text = Percent(sample.TotalMemoryBytes is > 0 ? 100d * UsedBytes(sample) / sample.TotalMemoryBytes : null);
-        Total.Text = Memory(sample.TotalMemoryBytes);
+        ShowMetrics(sample);
         Accounts.Text = $"{activeAccounts} / 4";
         Processes.Text = sample.ProcessCount.ToString();
         Uptime.Text = $"{(int)_now.TotalHours:00}:{_now.Minutes:00}:{_now.Seconds:00}";
@@ -39,13 +32,30 @@ public partial class PerformanceBar : UserControl
             DrawCharts();
     }
 
+    internal void RefreshLanguage()
+    {
+        if (_history.LastOrDefault() is { } sample) ShowMetrics(sample);
+        if (Details.IsVisible) DrawCharts();
+    }
+
+    private void ShowMetrics(PerformanceSnapshot sample)
+    {
+        CpuSummary.Text = DeckCpu.Text = Percent(sample.AppCpuPercent);
+        SystemCpu.Text = Percent(sample.SystemCpuPercent);
+        RamSummary.Text = DeckRam.Text = Memory(sample.AppMemoryBytes);
+        SystemRam.Text = Memory(UsedBytes(sample));
+        Available.Text = Memory(sample.AvailableMemoryBytes);
+        Used.Text = Percent(sample.TotalMemoryBytes is > 0 ? 100d * UsedBytes(sample) / sample.TotalMemoryBytes : null);
+        Total.Text = Memory(sample.TotalMemoryBytes);
+    }
+
     private static long? UsedBytes(PerformanceSnapshot s) => s.TotalMemoryBytes - s.AvailableMemoryBytes;
-    private static string Percent(double? value) => value is null ? "—" : $"{value:F1}%";
+    private static string Percent(double? value) => value is null ? "—" : string.Create(Ui.Culture, $"{value:F1}%");
     private static string Memory(long? bytes) => bytes switch
     {
         null => "—",
-        < GiB => $"{bytes / (double)MiB:F0} MiB",
-        _ => $"{bytes / (double)GiB:F2} GiB"
+        < GiB => string.Create(Ui.Culture, $"{bytes / (double)MiB:F0} MiB"),
+        _ => string.Create(Ui.Culture, $"{bytes / (double)GiB:F2} GiB")
     };
 
     private void ToggleDetails(object sender, RoutedEventArgs e)
@@ -53,9 +63,6 @@ public partial class PerformanceBar : UserControl
         bool expand = Details.Visibility != Visibility.Visible;
         Details.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
         Chevron.Angle = expand ? 180 : 0;
-        string action = expand ? "Hide performance details" : "Show performance details";
-        Toggle.ToolTip = action;
-        AutomationProperties.SetName(Toggle, action);
         if (expand)
             DrawCharts();
     }

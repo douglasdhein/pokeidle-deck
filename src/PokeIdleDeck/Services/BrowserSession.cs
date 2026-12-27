@@ -50,7 +50,7 @@ internal sealed class BrowserSession : IDisposable
         Release();
         Account.State = AccountState.Closed;
         Account.Options.WasOpen = false;
-        Account.Notice = "";
+        Account.SetNotice(null);
     }
 
     public async Task ClearAsync()
@@ -64,7 +64,7 @@ internal sealed class BrowserSession : IDisposable
     private async Task StartAsync(bool clear)
     {
         Account.State = clear ? AccountState.Clearing : AccountState.Starting;
-        Account.Notice = "";
+        Account.SetNotice(null);
         var view = new WebView2
         {
             DefaultBackgroundColor = System.Drawing.Color.FromArgb(12, 15, 21),
@@ -108,9 +108,12 @@ internal sealed class BrowserSession : IDisposable
             if (clear) throw;
             Release();
             Account.State = AccountState.Failed;
-            Account.Notice = error is WebView2RuntimeNotFoundException
-                ? "Install Microsoft Edge WebView2 Evergreen, then retry."
-                : $"Could not open this profile (0x{error.HResult:X8}). Check WebView2 and local folder access, then retry.";
+            int code = error.HResult;
+            Account.SetNotice(error is WebView2RuntimeNotFoundException
+                ? () => Ui.Choose("Instale o Microsoft Edge WebView2 Evergreen e tente novamente.",
+                    "Install Microsoft Edge WebView2 Evergreen, then retry.")
+                : () => Ui.Choose($"Não foi possível abrir o perfil (0x{code:X8}). Verifique o WebView2 e o acesso à pasta local.",
+                    $"Could not open this profile (0x{code:X8}). Check WebView2 and local folder access, then retry."));
         }
         finally
         {
@@ -143,7 +146,8 @@ internal sealed class BrowserSession : IDisposable
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            if (core == _core) Account.Notice = "Pop-up blocked. Use the game's direct sign-in form.";
+            if (core == _core) Account.SetNotice(() => Ui.Choose("Janela bloqueada. Entre pelo formulário do jogo.",
+                "Pop-up blocked. Use the game's direct sign-in form."));
         };
         core.LaunchingExternalUriScheme += (_, e) => e.Cancel = true;
         core.DownloadStarting += (_, e) => { e.Cancel = true; e.Handled = true; };
@@ -174,11 +178,12 @@ internal sealed class BrowserSession : IDisposable
         if (sender != _core || !NavigationPolicy.Allows(e.Uri))
         {
             e.Cancel = true;
-            if (sender == _core) Account.Notice = "External navigation blocked. Use direct sign-in at pokeidle.io.";
+            if (sender == _core) Account.SetNotice(() => Ui.Choose("Navegação externa bloqueada. Entre pelo pokeidle.io.",
+                "External navigation blocked. Use direct sign-in at pokeidle.io."));
             return;
         }
         _navigation = e.NavigationId;
-        Account.Notice = "";
+        Account.SetNotice(null);
         Account.State = AccountState.Loading;
     }
 
@@ -187,9 +192,15 @@ internal sealed class BrowserSession : IDisposable
         if (sender != _core || e.NavigationId != _navigation) return;
         Account.State = e.IsSuccess && e.HttpStatusCode < 400 ? AccountState.Ready : AccountState.Failed;
         if (Account.State == AccountState.Failed)
-            Account.Notice = e.HttpStatusCode >= 400
-                ? $"Game unavailable (HTTP {e.HttpStatusCode}). Try reloading later."
-                : $"Page unavailable ({e.WebErrorStatus}). Check your connection and reload.";
+        {
+            int status = e.HttpStatusCode;
+            var error = e.WebErrorStatus;
+            Account.SetNotice(status >= 400
+                ? () => Ui.Choose($"Jogo indisponível (HTTP {status}). Tente recarregar mais tarde.",
+                    $"Game unavailable (HTTP {status}). Try reloading later.")
+                : () => Ui.Choose($"Página indisponível (erro {(int)error}). Verifique sua conexão e recarregue.",
+                    $"Page unavailable ({error}). Check your connection and reload."));
+        }
         else ApplyPreferences();
     }
 
@@ -209,7 +220,7 @@ internal sealed class BrowserSession : IDisposable
         catch (Exception e) when (IsBrowserError(e)) { Fail(_core); }
     }
 
-    internal async Task<HuntSnapshot?> ReadHuntSnapshotAsync(Func<bool> focused, Action<string> onUnavailable)
+    internal async Task<HuntSnapshot?> ReadHuntSnapshotAsync(Func<bool> focused, Action<HuntUnavailable> onUnavailable)
     {
         var core = _core;
         var navigation = _navigation;
@@ -268,7 +279,8 @@ internal sealed class BrowserSession : IDisposable
         if (core != _core || _disposed || !Account.IsOpen) return;
         Release();
         Account.State = AccountState.Failed;
-        Account.Notice = "Browser stopped. Reload to reopen this profile.";
+        Account.SetNotice(() => Ui.Choose("O navegador parou. Recarregue a página para reabrir este perfil.",
+            "Browser stopped. Reload to reopen this profile."));
     }
 
     private void Release()

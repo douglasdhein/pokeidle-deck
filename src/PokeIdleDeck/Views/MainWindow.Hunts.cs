@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
+using PokeIdleDeck.Services;
 using PokeIdleDeck.ViewModels;
 
 namespace PokeIdleDeck.Views;
@@ -64,10 +65,10 @@ public partial class MainWindow
         _watchedSlot.PropertyChanged += HuntSelectionChanged;
         if (!_watchedSlot.Live) return;
         var account = _advisor.Selected;
-        _watchedSlot.LiveStatus = !account.IsOpen ? "Open this slot to follow its hunts."
-            : !account.IsSelected ? "Paused. Focus this slot in the deck to follow it."
-            : account.State != AccountState.Ready ? "Waiting for the game."
-            : "Checking the active Pokémon and hunt catalogue…";
+        _watchedSlot.SetLiveStatus(() => !account.IsOpen ? Ui.Choose("Abra este perfil para ver as caças.", "Open this slot to follow its hunts.")
+            : !account.IsSelected ? Ui.Choose("Em pausa. Selecione este perfil no deck.", "Paused. Focus this slot in the deck to follow it.")
+            : account.State != AccountState.Ready ? Ui.Choose("Aguardando o jogo.", "Waiting for the game.")
+            : Ui.Choose("Verificando o Pokémon em campo e o catálogo de caças…", "Checking the active Pokémon and hunt catalogue…"));
         if (_watchedSlot.LiveComparison.HasSnapshot) _watchedSlot.LiveComparison.ResetLive();
         if (account.IsSelected && account.State == AccountState.Ready)
         {
@@ -98,15 +99,16 @@ public partial class MainWindow
         {
             var session = Panes[_activeAccount!.Slot - 1].Session;
             bool Current() => generation == _huntGeneration && CanReadHunts();
-            var reason = "Waiting for the game to finish loading.";
+            var reason = HuntUnavailable.Loading;
             var snapshot = await session.ReadHuntSnapshotAsync(Current, message => reason = message);
             if (!Current()) return;
             if (snapshot != null)
             {
                 slot.LiveComparison.ReplaceLive(snapshot);
-                slot.LiveStatus = snapshot.Hunts.Count == snapshot.Total
-                    ? "Risk shows estimated HP used per fight. Unrated hunts appear last."
-                    : $"Partial catalogue · {snapshot.Hunts.Count} of {snapshot.Total} hunts recognized.";
+                int count = snapshot.Hunts.Count, total = snapshot.Total;
+                slot.SetLiveStatus(count == total ? HuntRiskNote : () => Ui.Choose(
+                    $"Catálogo parcial · {count} de {total} caças identificadas.",
+                    $"Partial catalogue · {count} of {total} hunts recognized."));
                 _huntTimer.Interval = TimeSpan.FromSeconds(3);
                 return;
             }
@@ -118,9 +120,10 @@ public partial class MainWindow
             if (!Current()) return;
             if (items is { Count: > 0 }) slot.LiveComparison.UpdateLive(items);
             else slot.LiveComparison.ResetLive();
-            slot.LiveStatus = items is { Count: > 0 }
-                ? "Catalogue unavailable. Showing map previews only."
-                : reason;
+            slot.SetLiveStatus(items is { Count: > 0 }
+                ? () => Ui.Choose("Catálogo indisponível. Exibindo apenas prévias do mapa.",
+                    "Catalogue unavailable. Showing map previews only.")
+                : () => HuntMessage(reason));
             _huntTimer.Interval = items is { Count: > 0 } ? TimeSpan.FromMilliseconds(700) : TimeSpan.FromSeconds(2);
         }
         finally
@@ -129,4 +132,21 @@ public partial class MainWindow
             if (generation != _huntGeneration && CanReadHunts()) ReadHuntPanel(null, EventArgs.Empty);
         }
     }
+
+    internal static string HuntRiskNote() => Ui.Choose(
+        "O risco indica a vida perdida por luta. Caças sem classificação ficam no fim.",
+        "Risk shows estimated HP used per fight. Unrated hunts appear last.");
+
+    private static string HuntMessage(HuntUnavailable reason) => reason switch
+    {
+        HuntUnavailable.NoPokemon => Ui.Choose("Aguardando um Pokémon em campo na conta em foco.",
+            "Waiting for an active Pokémon in the focused game."),
+        HuntUnavailable.MissingModule => Ui.Choose("Pokémon em campo. Módulo do jogo indisponível nesta versão.",
+            "Active card detected. The game module is unavailable in this version."),
+        HuntUnavailable.WaitingForRules => Ui.Choose("Pokémon em campo. Aguardando caças e regras de combate.",
+            "Active card detected. Waiting for hunt data and combat rules."),
+        HuntUnavailable.Unsupported => Ui.Choose("Formato do catálogo incompatível. Não foi possível calcular as recomendações.",
+            "The hunt catalogue format is unsupported. No recommendation was calculated."),
+        _ => Ui.Choose("Aguardando o carregamento do jogo.", "Waiting for the game to finish loading.")
+    };
 }
