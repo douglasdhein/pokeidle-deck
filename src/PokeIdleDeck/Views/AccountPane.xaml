@@ -51,6 +51,25 @@
                     <Button x:Name="FocusButton" Style="{StaticResource Tool}" Content="&#xE8A7;" ToolTip="{l:Tr FocusAccount}" Click="FocusAccount"/>
                     <Button Style="{StaticResource Tool}" Content="&#xE711;" ToolTip="{l:Tr CloseAccount}" Click="CloseAccount"/>
                 </StackPanel>
+                <Border x:Name="VoteBadge" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="4,0,8,0"
+                        Background="{StaticResource RaisedBrush}" CornerRadius="5" Padding="8,3"
+                        ToolTip="{l:Tr NextVote}" AutomationProperties.Name="{l:Tr NextVote}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding VoteTime}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE787;" VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="VoteLabel" Text="{Binding VoteTime}" VerticalAlignment="Center"
+                                   FontWeight="SemiBold" FontSize="12" Typography.NumeralAlignment="Tabular"/>
+                    </StackPanel>
+                </Border>
                 <Button Click="Edit" HorizontalContentAlignment="Stretch" Padding="3,0" Height="27"
                         ToolTip="{l:Tr EditAccount}">
                     <DockPanel>

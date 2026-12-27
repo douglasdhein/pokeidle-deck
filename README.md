@@ -75,10 +75,17 @@ Cada posição numerada mantém seu próprio perfil de navegação, com sessão 
 
 Trocar de modo mantém as páginas carregadas. O navegador pode reduzir a atividade de páginas em segundo plano.
 
+- **Próximo voto** — no modo **Foco**, um calendário no cabeçalho da conta mostra o tempo até o próximo voto, por exemplo, **1h 34m**. Ao terminar a contagem, aparece **Disponível**. A indicação acompanha a conta selecionada, inclusive em tela cheia, e fica oculta em Grade e Colunas.
 - **Estado do perfil** — o sinal de **+** indica um perfil fechado. O ponto âmbar indica carregamento, o ponto vermelho suave indica que a página carregou e o triângulo sinaliza uma falha. Passe o mouse sobre o perfil para ver o estado. O indicador **Pronto** (Ready) confirma o carregamento da página, sem verificar o login.
 - **Controles do painel** — clique no nome da conta para editar o apelido local, de até 24 caracteres. A barra também permite recarregar a página, colocar a conta em foco e fechar o painel. Em janelas estreitas, acesse os ajustes pela engrenagem em **Configurações → Perfis** (Settings → Accounts).
 - **Zoom** — use **−** e **+** para ajustar de 40% a 200%, em passos de 5 pontos percentuais. Clique na porcentagem ou em **Usar padrão** para voltar a seguir o valor geral.
 - **Áudio** — ajuste o volume de cada conta de 0% a 100% ou silencie apenas aquele painel. O botão de som da barra superior silencia todas as contas e preserva os ajustes individuais. O volume principal do Windows permanece igual. Alguns dispositivos ou sessões de áudio compartilhadas podem limitar o ajuste individual.
+
+### Como o contador de votos funciona
+
+O deck usa o tempo de espera que o jogo já carregou e desconta o tempo transcorrido desde a última atualização. O calendário funciona com o painel de votação fechado. Se o jogo mudar a forma de fornecer esses dados, abra o painel de votos no próprio jogo para que o deck tente usar o tempo exibido ali. Sem uma leitura válida, o indicador fica oculto.
+
+A contagem é local e independente do Assistente de caça e do monitor de desempenho. Ao fechar ou recarregar o perfil, o deck descarta o prazo anterior. O voto continua manual e o contador não acessa o IdleHub nem consulta servidores.
 
 ### Inicialização e tamanho da janela
 

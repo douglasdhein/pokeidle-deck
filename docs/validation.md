@@ -2,6 +2,12 @@
 
 Run on 2026-12-25 for version 0.1.0. The test machine ran Windows x64 build 26300 with .NET SDK 11.0.101, .NET 10.0.16 Windows Desktop and Evergreen 159.0.4402.78 installed. The project targets .NET 10. The local release is framework-dependent, x64 and unsigned.
 
+## Focused vote countdown on 2026-12-27
+
+The WebView2 test used a synthetic module with a vote button and no open modal. It checked elapsed time, a new cooldown, availability, disabled voting, invalid data, an unrelated getter, an uninvoked handler and rejection of the wrong origin. The visible fallback used synthetic English and Portuguese timer labels. The desktop test switched between two distinct deadlines, toggled languages and full screen, checked the 860-pixel window with the monitor hidden and verified the badge stayed hidden in Grid and Columns. Unit tests cover clock drift between ticks, reloads and discarded late results.
+
+No authenticated game session or real vote was used. Availability depends on the data loaded by the game and its current module structure. The visible fallback has the precision of the game's displayed time.
+
 ## Window restoration and focused hunts on 2026-12-26
 
 The desktop test closed and reopened the main window with a temporary settings file and no active accounts. It checked normal position and size, reopening maximized, restoring the previous rectangle, re-entering F11, leaving F11 for the previous maximized state, and closing while minimized. Unit tests cover older settings, malformed bounds, a negative desktop origin and a disconnected monitor. Mixed-DPI displays and physically unplugging a monitor were not tested.

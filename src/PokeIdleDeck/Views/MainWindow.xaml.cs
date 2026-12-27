@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly SettingsStore _store;
     private readonly PerformanceSampler _sampler = new();
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
-    private readonly DispatcherTimer _monitor = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _audioTimer = new() { Interval = TimeSpan.FromMilliseconds(75) };
     private readonly FullscreenController _fullscreen;
     private HuntAdvisorViewModel? _advisor;
@@ -58,6 +58,10 @@ public partial class MainWindow : Window
             pane.EditRequested += account => ShowSettings(SettingsPage.Accounts, account);
             pane.Closed += () => ArrangeBoard();
             pane.Session.AudioChanged += () => _audioTimer.Start();
+            pane.Account.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(AccountViewModel.State)) SyncVoteFocus();
+            };
         }
         _saveTimer.Tick += async (_, _) =>
         {
@@ -65,7 +69,12 @@ public partial class MainWindow : Window
             _saveTimer.Stop();
             await (_saving = SaveSettingsAsync());
         };
-        _monitor.Tick += (_, _) => Sample();
+        _clock.Tick += (_, _) => { Sample(); UpdateVote(); };
+        Activated += (_, _) =>
+        {
+            _nextVoteRead = 0;
+            UpdateVote();
+        };
         _audioTimer.Tick += (_, _) => { _audioTimer.Stop(); MixAudio(); };
         (Deck.Layout switch
         {
@@ -99,7 +108,7 @@ public partial class MainWindow : Window
         ArrangeBoard();
         foreach (var account in Deck.Accounts) account.Options.PropertyChanged += QueueSave;
         Deck.Settings.PropertyChanged += QueueSave;
-        _monitor.Start();
+        _clock.Start();
         Sample();
         await Task.WhenAll(opening);
     }
@@ -173,9 +182,10 @@ public partial class MainWindow : Window
         e.Cancel = true;
         if (_closing) return;
         _closing = true;
+        SyncVoteFocus();
         Deck.Settings.Window = _fullscreen.CapturePlacement();
         IsEnabled = false;
-        _monitor.Stop();
+        _clock.Stop();
         _audioTimer.Stop();
         _saveTimer.Stop();
         StopHuntUpdates();
@@ -220,6 +230,7 @@ public partial class MainWindow : Window
             pane.Visibility = Visibility.Visible;
         }
         SyncHuntFocus(followSelection);
+        SyncVoteFocus();
     }
 
     private void PaneFocused(object sender, RoutedEventArgs e) => SelectPane((AccountPane)sender);

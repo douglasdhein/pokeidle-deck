@@ -5,15 +5,9 @@ namespace PokeIdleDeck.Services;
 
 internal enum HuntUnavailable { Loading, NoPokemon, MissingModule, WaitingForRules, Unsupported }
 
-// In this client the hunt catalogue is module-local. Use a transient, in-process Runtime
-// handle to the active card's module. No debugger, subscriptions, remote port or page hooks.
-// Only inspect the handler and scope *list* metadata. Never enumerate a scope or the player.
 internal static class HuntReader
 {
-    internal const string PageCheck = """
-        window === window.top && document.visibilityState === 'visible' &&
-        location.origin === 'https://pokeidle.io' && /^\/app\/?$/.test(location.pathname)
-        """;
+    internal const string PageCheck = GameModuleReader.PageCheck;
     private const string Card = """
         document.querySelector('#p-ativo #ativo-card.ativo-card:not(.vazio)')?.onclick
         """;
@@ -29,86 +23,23 @@ internal static class HuntReader
     internal static async Task<HuntSnapshot?> ReadAsync(Func<string, string, Task<string>> call, Func<bool> current,
         Action<HuntUnavailable>? onUnavailable = null)
     {
+        var reader = new GameModuleReader();
+        var data = await reader.ReadAsync(call, current, Card, Project);
         if (!current()) return null;
-        var reason = HuntUnavailable.NoPokemon;
-        var complete = false;
-        var group = "hunt-" + Guid.NewGuid().ToString("N");
-        async Task<JsonElement> Request(string method, object options)
+        if (data is { ValueKind: JsonValueKind.Object } value)
         {
-            if (!current()) throw new OperationCanceledException();
-            var json = await call("Runtime." + method, JsonSerializer.Serialize(options));
-            if (!current()) throw new OperationCanceledException();
-            if (json.Length > 4_100_000) throw new JsonException();
-            return JsonSerializer.Deserialize<JsonElement>(json);
-        }
-
-        try
-        {
-            var evaluation = await Request("evaluate", new
-            {
-                expression = $"({PageCheck}) ? {Card} : null",
-                objectGroup = group, silent = true, generatePreview = false
-            });
-            if (!evaluation.TryGetProperty("result", out var handler) ||
-                !handler.TryGetProperty("type", out var type) || type.GetString() != "function" ||
-                !handler.TryGetProperty("objectId", out var functionId)) return null;
-
-            reason = HuntUnavailable.MissingModule;
-            var metadata = await Request("getProperties", new
-            {
-                objectId = functionId.GetString(), ownProperties = true, generatePreview = false
-            });
-            if (!metadata.TryGetProperty("internalProperties", out var internals)) return null;
-            var scopes = Reference(internals, "name", "[[Scopes]]");
-            if (scopes == null) return null;
-            var list = await Request("getProperties", new
-            {
-                objectId = scopes, ownProperties = true, generatePreview = false
-            });
-            if (!list.TryGetProperty("result", out var entries)) return null;
-            var module = Reference(entries, "description", "Module");
-            if (module == null) return null;
-
-            reason = HuntUnavailable.WaitingForRules;
-            var response = await Request("callFunctionOn", new
-            {
-                objectId = module, functionDeclaration = Project,
-                returnByValue = true, silent = true, generatePreview = false
-            });
-            if (response.TryGetProperty("exceptionDetails", out _) ||
-                !response.TryGetProperty("result", out var result) ||
-                !result.TryGetProperty("value", out var projection) ||
-                projection.ValueKind != JsonValueKind.Object) return null;
-            reason = HuntUnavailable.Unsupported;
-            var raw = projection.GetRawText();
+            var raw = value.GetRawText();
             var snapshot = await Task.Run(() => HuntProjection.Parse(raw));
-            complete = snapshot != null;
-            return current() ? snapshot : null;
+            if (!current()) return null;
+            if (snapshot == null) onUnavailable?.Invoke(HuntUnavailable.Unsupported);
+            return snapshot;
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or OperationCanceledException
-            or ArgumentException or System.Runtime.InteropServices.COMException)
+        onUnavailable?.Invoke(reader.Progress switch
         {
-            return null;
-        }
-        finally
-        {
-            if (!complete && current()) onUnavailable?.Invoke(reason);
-            // Release even after a slot change, navigation or a malformed response.
-            try { await call("Runtime.releaseObjectGroup", JsonSerializer.Serialize(new { objectGroup = group })); }
-            catch (Exception e) when (e is InvalidOperationException or OperationCanceledException or ArgumentException
-                or System.Runtime.InteropServices.COMException) { }
-        }
-    }
-
-    private static string? Reference(JsonElement entries, string field, string expected)
-    {
-        foreach (var entry in entries.EnumerateArray())
-        {
-            if (!entry.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Object) continue;
-            var source = field == "name" ? entry : value;
-            if (source.TryGetProperty(field, out var key) && key.GetString() == expected &&
-                value.TryGetProperty("objectId", out var id)) return id.GetString();
-        }
+            GameModuleReader.Stage.Handler => HuntUnavailable.NoPokemon,
+            GameModuleReader.Stage.Module => HuntUnavailable.MissingModule,
+            _ => HuntUnavailable.WaitingForRules
+        });
         return null;
     }
 }

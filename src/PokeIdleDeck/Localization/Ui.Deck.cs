@@ -5,6 +5,7 @@ public sealed partial class Ui
     public string Restore => Choose("Restaurar", "Restore");
     public string AdvisorTip => Choose("Ver as melhores caças para o Pokémon em campo neste perfil", "Find the best hunts for the active Pokémon in this slot");
     public string HuntsButton => Choose("Caças", "Hunts");
+    public string NextVote => Choose("Próximo voto diário", "Next daily vote");
     public string MuteAll => Choose("Silenciar todas as contas", "Mute all accounts");
     public string UnmuteAll => Choose("Restaurar o áudio das contas", "Restore account audio");
     public string SettingsButton => Choose("Configurações e informações", "Settings and about");

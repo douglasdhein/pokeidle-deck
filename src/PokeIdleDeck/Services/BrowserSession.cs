@@ -220,6 +220,22 @@ internal sealed class BrowserSession : IDisposable
         catch (Exception e) when (IsBrowserError(e)) { Fail(_core); }
     }
 
+    internal async Task<VoteReading?> ReadVoteAsync(Func<bool> focused)
+    {
+        var core = _core;
+        var navigation = _navigation;
+        if (core == null) return null;
+        bool Current() => !_disposed && core == _core && navigation == _navigation && focused()
+            && Account.IsSelected && Account.State == AccountState.Ready && _view?.IsVisible == true
+            && VisibleHunts.IsGame(core.Source);
+
+        try
+        {
+            return await VoteReader.ReadAsync(core.CallDevToolsProtocolMethodAsync, Current, core.ExecuteScriptAsync);
+        }
+        catch (Exception ex) when (IsBrowserError(ex) || ex is OperationCanceledException) { return null; }
+    }
+
     internal async Task<HuntSnapshot?> ReadHuntSnapshotAsync(Func<bool> focused, Action<HuntUnavailable> onUnavailable)
     {
         var core = _core;

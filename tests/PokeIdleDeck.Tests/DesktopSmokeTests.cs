@@ -336,6 +336,7 @@ public sealed class DesktopSmokeTests
             window.FocusMode.IsChecked = true;
             await window.ChooseAsync(window.Deck.Accounts[2]);
             Assert.Same(window.Panes[2], Assert.Single(window.Panes, p => p.IsVisible));
+            await CheckVoteBadgeAsync(window);
             window.GridMode.IsChecked = true;
             foreach (var pane in window.Panes)
                 Assert.Same(controls[pane.Account.Slot - 1], pane.BrowserHost.Child);
@@ -402,6 +403,43 @@ public sealed class DesktopSmokeTests
         }
     }
 
+    private static async Task CheckVoteBadgeAsync(MainWindow window)
+    {
+        var a = window.Panes[0];
+        var b = window.Panes[1];
+        var now = DateTimeOffset.UtcNow;
+        a.Account.Vote.Observe(new VoteReading(5660), now);
+        b.Account.Vote.Observe(new VoteReading(0), now);
+        window.Deck.Settings.ShowMonitor = false;
+        await window.ChooseAsync(a.Account);
+        window.UpdateLayout();
+        Assert.True(a.VoteBadge.IsVisible);
+        Assert.Equal("1h 34m", a.VoteLabel.Text);
+        Assert.True(a.VoteBadge.ActualWidth > a.VoteLabel.ActualWidth);
+        CaptureShell(window, "vote-focus");
+        await window.ChooseAsync(b.Account);
+        window.UpdateLayout();
+        Assert.Empty(a.VoteLabel.Text);
+        Assert.Equal("Disponível", b.VoteLabel.Text);
+        ChangeLanguage(window, AppLanguage.English);
+        Assert.Equal("Available", b.VoteLabel.Text);
+        Assert.Equal("Next daily vote", b.VoteBadge.ToolTip);
+        ChangeLanguage(window, AppLanguage.Portuguese);
+        window.EnterFull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.UpdateLayout();
+        Assert.True(b.VoteBadge.IsVisible);
+        window.ExitFull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.GridMode.IsChecked = true;
+        window.UpdateLayout();
+        Assert.All(window.Panes, pane => Assert.False(pane.VoteBadge.IsVisible));
+        window.ColumnMode.IsChecked = true;
+        window.UpdateLayout();
+        Assert.All(window.Panes, pane => Assert.False(pane.VoteBadge.IsVisible));
+        window.Deck.Settings.ShowMonitor = true;
+        window.FocusMode.IsChecked = true;
+        await window.ChooseAsync(window.Deck.Accounts[2]);
+    }
+
     private static async Task<IReadOnlyList<VisibleHunt>> CheckVisibleHuntsAsync(DirectoryInfo temp)
     {
         // This independent WebView2 loads only a synthetic, non-interactive map.
@@ -439,6 +477,26 @@ public sealed class DesktopSmokeTests
 
             await ReadFixture(GameHuntFixture.Html);
             await GameHuntFixture.CheckAsync(core);
+            await ReadFixture(GameVoteFixture.Html);
+            await GameVoteFixture.CheckAsync(core);
+
+            async Task<string> ReadVote(string body)
+            {
+                await ReadFixture(body);
+                Assert.Equal("about:blank", core.Source);
+                Assert.Equal("null", await core.ExecuteScriptAsync(VoteReader.Script));
+                return await core.ExecuteScriptAsync(VoteReader.Script.Replace(
+                    GameModuleReader.PageCheck, "location.href === 'about:blank'"));
+            }
+            const string opening = "<div class='vt-modal' id='vt-corpo'><div class='vt-estado esperando'>";
+            Assert.Equal("5640", await ReadVote(opening + "Next vote in 1h 34m</div></div>"));
+            Assert.Equal("93", await ReadVote(opening + "Próximo voto em 1m 33s</div></div>"));
+            Assert.Equal("7", await ReadVote(opening + "Próximo voto em 7s</div></div>"));
+            Assert.Equal("null", await ReadVote(opening + "Next vote in 1h 90m</div></div>"));
+            Assert.Equal("null", await ReadVote("<div class='vt-estado esperando'>Next vote in 3h 10m</div>"));
+            Assert.Equal("null", await ReadVote("<section hidden>" + opening + "Next vote in 3h 10m</div></div></section>"));
+            Assert.Equal("0", await ReadVote("<button id='btn-votar' class='tem-voto'>Vote</button>"));
+            Assert.Equal("\"closed\"", await ReadVote("<button id='btn-votar'>Vote</button>"));
 
             const string panel = """
                 <section><header>Hunt Analyser</header>

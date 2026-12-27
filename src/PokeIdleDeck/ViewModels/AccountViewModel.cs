@@ -1,4 +1,5 @@
 using PokeIdleDeck.Models;
+using PokeIdleDeck.Services;
 
 namespace PokeIdleDeck.ViewModels;
 
@@ -8,6 +9,7 @@ public sealed class AccountViewModel : Observable
 {
     private readonly Preferences _preferences;
     private AccountState _state;
+    private int? _voteSeconds;
     private bool _selected;
     private Func<string>? _notice;
 
@@ -33,6 +35,7 @@ public sealed class AccountViewModel : Observable
                 Notify(nameof(DisplayName));
                 Notify(nameof(EditableName));
                 Notify(nameof(StateLabel));
+                Notify(nameof(VoteTime));
                 Notify(nameof(Notice));
             }
             if (e.PropertyName == nameof(Preferences.DefaultZoom) && Options.Zoom is null) Notify(nameof(Zoom));
@@ -55,6 +58,18 @@ public sealed class AccountViewModel : Observable
     public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
     public bool IsOpen => State is not (AccountState.Closed or AccountState.Clearing);
     public string Notice => _notice?.Invoke() ?? "";
+    internal VoteCountdown Vote { get; } = new();
+    public string VoteTime => _voteSeconds switch
+    {
+        null => "",
+        <= 0 => Ui.Choose("Disponível", "Available"),
+        int seconds and >= 3600 => $"{seconds / 3600}h {seconds / 60 % 60}m",
+        int seconds and >= 60 => $"{seconds / 60}m {seconds % 60}s",
+        int seconds => $"{seconds}s"
+    };
+
+    internal void ShowVote(int? seconds) => Set(ref _voteSeconds, seconds, nameof(VoteTime));
+
     internal void SetNotice(Func<string>? notice) => Set(ref _notice, notice, nameof(Notice));
 
     public string StateLabel => State switch
@@ -73,6 +88,11 @@ public sealed class AccountViewModel : Observable
         internal set
         {
             if (!Set(ref _state, value)) return;
+            if (value != AccountState.Ready)
+            {
+                Vote.Reset();
+                ShowVote(null);
+            }
             Notify(nameof(StateLabel));
             Notify(nameof(IsOpen));
         }
